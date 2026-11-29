@@ -99,6 +99,8 @@ Error analysis on the OOF:
 
 ## 6. Run 2 (`B_effnetv2_run2_kaggle.ipynb`)
 
+### Plan
+
 20 epochs, no hue-view TTA, run-1 recipe as control. Fold-0 greedy study with the team rule, then the
 4 other folds:
 1. **resolution 320** (upsampled from 256): EfficientNetV2-S is pretrained at 300-384 px and the
@@ -119,7 +121,82 @@ Not in run 2, on purpose:
   `oof.csv` / `test_probs.npy`, done in the ensemble stage;
 - rotation-by-45° TTA: same reasoning as hue TTA, small gains once rotation is in training.
 
-Later: EfficientNetV2-M, two-pass cleaning with the cross-family OOF, de-tinting the test images.
+### Run 2 results (2026-11-28, RTX 5070 Ti, 39 min)
+
+| fold-0 step | F1 clean | F1 shifted | decision |
+|---|---|---|---|
+| control (run-1 recipe, 20 epochs) | 0.835 | 0.8365 | - |
+| + resolution 320 | 0.854 | 0.857 | kept (+0.020) |
+| + drop the 128 likely-mislabelled images | 0.8645 | 0.860 | rejected (+0.004 shifted, rule needs +0.01; clean +0.010) |
+| + MixUp 0.2 | 0.855 | 0.848 | rejected (-0.009) |
+
+5-fold OOF (320 px, D4 TTA): **0.840 clean / 0.8365 shifted** (run 1: 0.827 / 0.8285).
+- Gains on every class but one: cigar 0.74 -> 0.81, tight +0.03, merging +0.03, in-between +0.02,
+  loose +0.02; tight <-> loose confusions 85 -> 76. Every shift subgroup improves except hue + blur
+  together (165 images, 0.80 -> 0.79, noise).
+- **Disturbed drops** (0.53 -> 0.50 clean, 0.54 -> 0.49 shifted) and is under-predicted (4.1% of OOF
+  and 3.7% of test predictions vs 6.1% true). A class-0 multiplier fitted by nested CV does not help
+  (0.8387 vs 0.8401).
+- Averaging run 1 and run 2 does not help (0.838): the two agree on 92% of the images.
+- Validation F1 (EMA, no TTA) peaks at epochs 10-16; the last epoch is 0.005-0.012 lower.
+
+## 7. Run 3 (`B_effnetv2_run3.ipynb`)
+
+The open questions (label cleaning, 384 px) are effects of +0.005..0.01, below the fold-0 noise, so
+run 3 trains **three variants on all 5 folds** with the same seeds (paired comparison on 2,995 OOF
+images) instead of a fold-0 greedy study. 20 epochs (the peak at 10-16 of 20 follows the cosine
+schedule: run 1 peaked at 18-22 of 30, and the fold-0 20-epoch control was not better than 30),
+validation every epoch.
+
+| variant | resolution | training set |
+|---|---|---|
+| `v0_320` | 320 | all clean images (control = run-2 recipe, also measures run-to-run noise) |
+| `v1_320_clean` | 320 | minus the 128 likely-mislabelled images (validation never filtered) |
+| `v2_384_clean` | 384 | minus the 128 likely-mislabelled images |
+
+Read: v1 vs v0 = label cleaning, v2 vs v1 = resolution 384, v0 vs run 2 = seed/run noise.
+`submission.csv` = `v0` unless another candidate (the two variants or the average of the three) beats
+it by >= 0.005 on the mean of clean and shifted OOF F1 without collapsing class 4; a single variant is
+preferred to the average. This replaces the team rule for this choice: +0.01 shifted on one fold was
+made for shift augmentations. Every candidate writes its own OOF / test probabilities / submission.
+
+### Run 3 results (2026-11-28, Kaggle T4, 253 min)
+
+Logs in `experiments_log.csv` / `comparison_run3.csv`; full outputs in `outputs/B_effnetv2s_run3/`.
+
+| candidate | OOF F1 clean | OOF F1 shifted | mean | vs v0 |
+|---|---|---|---|---|
+| `v0_320` (control) | 0.8365 | 0.8381 | 0.8373 | - |
+| `v1_320_clean` | 0.8389 | 0.8375 | 0.8382 | +0.001 |
+| **`v2_384_clean`** | **0.8458** | **0.8434** | **0.8446** | **+0.007** -> `submission_run3.csv` |
+| average of the three | 0.8458 | 0.8455 | 0.8457 | +0.008 |
+
+- **Run-to-run noise**: `v0` repeats run 2 and moves by 0.004 clean / 0.002 shifted (0.8401 / 0.8365
+  -> 0.8365 / 0.8381). The 0.005 margin was the right size.
+- **Label cleaning does nothing**: v1 - v0 per fold (mean of clean and shifted) +0.011, -0.005,
+  -0.015, +0.013, -0.002; *disturbed* 0.505 -> 0.485. The +0.010 seen on fold 0 in run 2 was noise;
+  the 128 flagged images are probably hard-but-correct cases as much as label errors.
+  **Dropped from the recipe.**
+- **384 px helps, unevenly**: since v1 ≈ v0, v2 vs v0 measures the resolution. Per fold +0.030,
+  -0.003, -0.022, +0.025, +0.007: above the margin on OOF, carried by folds 0 and 3. D4 TTA gains
+  more at 384 (fold 0: 0.828 -> 0.878 vs 0.822 -> 0.846 at 320).
+- The average of the three is within noise of v2 (+0.001; cigar 0.807 vs 0.79) -> single variant kept.
+- Per class (mean of clean and shifted, v2): disturbed **0.52**, loose 0.74, tight 0.78, cigar 0.79,
+  all others >= 0.86. *Disturbed* is still under-predicted (3.6% of test predictions vs 6.1% true).
+- Vs Elia's ConvNeXt-T (0.844 / 0.820): equal on clean, **+0.023 on shifted**.
+- **Kaggle public: 0.8528** (Elia ConvNeXt-T: 0.832), above both OOF scores (0.8458 / 0.8434): the
+  shifted validation stays a slightly pessimistic proxy, as for Elia's model. Public scores of the
+  three runs: run 1 0.8475, run 2 0.8489, run 3 0.8528 -> same order as the OOF, with smaller gaps
+  (OOF +0.017 run 1 -> 3, public +0.005: the public set is a subset of the test, a few thousandths of
+  noise). OOF stays the selection criterion.
+- Validation F1 (EMA, no TTA) peaks at epochs 15-18 of 20: 20 epochs kept.
+- Time: test prediction takes 5.8 min per model at 320 and 8.4 at 384, ~110 of the 253 min.
+  Comparison runs should predict the test only for the winner.
+
+Next: 384 px **without** label cleaning (simpler, nothing lost), and work on *disturbed*.
+
+Later: ensemble with the ConvNeXt families, EfficientNetV2-M, two-pass cleaning with the
+cross-family OOF, de-tinting the test images.
 
 Sources: Elia's notebooks `eda/elia/00-03` and `families/elia/10_baseline.ipynb`;
 [Scaling Laws for Galaxy Images](https://arxiv.org/abs/2404.02973);

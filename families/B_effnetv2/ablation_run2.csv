@@ -1,0 +1,5 @@
+step,f1_clean,f1_shifted,f1_cigar_clean,f1_cigar_shifted,minutes,kept
+"control (run-1 recipe, 20 epochs)",0.8351,0.8365,0.8182,0.8182,3.7,True
++ resolution 320,0.8541,0.8568,0.75,0.7826,4.5,True
++ drop likely mislabelled training images,0.8645,0.8604,0.7619,0.7273,3.7,False
++ MixUp 0.2,0.8552,0.8479,0.7273,0.8182,4.1,False

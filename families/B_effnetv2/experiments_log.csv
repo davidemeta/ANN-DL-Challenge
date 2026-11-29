@@ -8,6 +8,35 @@ date,fold,train_set,experiment,kaggle,note,f1_clean,f1_shifted,f1_cigar_clean,f1
 2026-11-27 18:28,2,clean (keep=True),B_effnetv2s,,"D4 TTA, chosen augmentation",0.8351,0.8304,0.6667,0.6667,7.9
 2026-11-27 18:28,3,clean (keep=True),B_effnetv2s,,"D4 TTA, chosen augmentation",0.808,0.8198,0.7826,0.75,7.9
 2026-11-27 18:28,4,clean (keep=True),B_effnetv2s,,"D4 TTA, chosen augmentation",0.8222,0.8238,0.8182,0.8696,7.9
-2026-11-27 18:28,OOF,clean (keep=True),B_effnetv2s,,"OOF, TTA D4 (submission.csv)",0.827,0.8285,0.7379,0.7477,
+2026-11-27 18:28,OOF,clean (keep=True),B_effnetv2s,0.8475,"OOF, TTA D4 (submission.csv)",0.827,0.8285,0.7379,0.7477,
 2026-11-27 18:28,OOF,clean (keep=True),B_effnetv2s,,"OOF, TTA D4 + hue x3",0.8265,0.8299,0.7593,0.7736,
 2026-11-27 18:28,OOF,clean (keep=True),B_effnetv2s,,"OOF, TTA D4 + hue weighted",0.8299,0.8303,0.7547,0.7736,
+2026-11-28 00:56,0,clean (keep=True),B_effnetv2s_run2_ablation,,"control (run-1 recipe, 20 epochs) (kept)",0.8351,0.8365,0.8182,0.8182,3.7
+2026-11-28 00:56,0,clean (keep=True),B_effnetv2s_run2_ablation,,+ resolution 320 (kept),0.8541,0.8568,0.75,0.7826,4.5
+2026-11-28 00:56,0,clean (keep=True),B_effnetv2s_run2_ablation,,+ drop likely mislabelled training images (rejected),0.8645,0.8604,0.7619,0.7273,3.7
+2026-11-28 00:56,0,clean (keep=True),B_effnetv2s_run2_ablation,,+ MixUp 0.2 (rejected),0.8552,0.8479,0.7273,0.8182,4.1
+2026-11-28 00:56,0,clean (keep=True),B_effnetv2s_run2,,"D4 TTA, chosen recipe",0.8541,0.8568,0.75,0.7826,4.5
+2026-11-28 00:56,1,clean (keep=True),B_effnetv2s_run2,,"D4 TTA, chosen recipe",0.8287,0.8291,0.7,0.7368,3.2
+2026-11-28 00:56,2,clean (keep=True),B_effnetv2s_run2,,"D4 TTA, chosen recipe",0.8426,0.8353,0.7619,0.8,3.2
+2026-11-28 00:56,3,clean (keep=True),B_effnetv2s_run2,,"D4 TTA, chosen recipe",0.8406,0.8375,0.9565,0.9167,3.4
+2026-11-28 00:56,4,clean (keep=True),B_effnetv2s_run2,,"D4 TTA, chosen recipe",0.8342,0.8228,0.8696,0.8696,3.2
+2026-11-28 00:56,OOF,clean (keep=True),B_effnetv2s_run2,0.8489,"OOF, D4 TTA (submission.csv)",0.8401,0.8365,0.8108,0.8257,
+2026-11-28 16:31,0,clean (keep=True),B_effnetv2s_run3_v0_320,,"D4 TTA, 320px, drop_noisy=False, 20 ep",0.8458,0.8466,0.8182,0.8182,9.5
+2026-11-28 16:31,1,clean (keep=True),B_effnetv2s_run3_v0_320,,"D4 TTA, 320px, drop_noisy=False, 20 ep",0.8344,0.8348,0.7,0.7,9.1
+2026-11-28 16:31,2,clean (keep=True),B_effnetv2s_run3_v0_320,,"D4 TTA, 320px, drop_noisy=False, 20 ep",0.8435,0.8383,0.6667,0.7619,9.1
+2026-11-28 16:31,3,clean (keep=True),B_effnetv2s_run3_v0_320,,"D4 TTA, 320px, drop_noisy=False, 20 ep",0.8133,0.824,0.9091,0.9091,9.1
+2026-11-28 16:31,4,clean (keep=True),B_effnetv2s_run3_v0_320,,"D4 TTA, 320px, drop_noisy=False, 20 ep",0.8433,0.846,0.75,0.7826,9.1
+2026-11-28 16:31,0,clean (keep=True),B_effnetv2s_run3_v1_320_clean,,"D4 TTA, 320px, drop_noisy=True, 20 ep",0.8589,0.8548,0.7619,0.7619,8.8
+2026-11-28 16:31,1,clean (keep=True),B_effnetv2s_run3_v1_320_clean,,"D4 TTA, 320px, drop_noisy=True, 20 ep",0.8321,0.8264,0.7,0.6364,8.8
+2026-11-28 16:31,2,clean (keep=True),B_effnetv2s_run3_v1_320_clean,,"D4 TTA, 320px, drop_noisy=True, 20 ep",0.8238,0.8283,0.7368,0.7619,8.8
+2026-11-28 16:31,3,clean (keep=True),B_effnetv2s_run3_v1_320_clean,,"D4 TTA, 320px, drop_noisy=True, 20 ep",0.8305,0.8331,0.8571,0.8182,8.8
+2026-11-28 16:31,4,clean (keep=True),B_effnetv2s_run3_v1_320_clean,,"D4 TTA, 320px, drop_noisy=True, 20 ep",0.8469,0.844,0.7826,0.7826,8.8
+2026-11-28 16:31,0,clean (keep=True),B_effnetv2s_run3_v2_384_clean,,"D4 TTA, 384px, drop_noisy=True, 20 ep",0.8777,0.8756,0.8182,0.8182,12.6
+2026-11-28 16:31,1,clean (keep=True),B_effnetv2s_run3_v2_384_clean,,"D4 TTA, 384px, drop_noisy=True, 20 ep",0.8334,0.829,0.6667,0.6667,12.5
+2026-11-28 16:31,2,clean (keep=True),B_effnetv2s_run3_v2_384_clean,,"D4 TTA, 384px, drop_noisy=True, 20 ep",0.822,0.8152,0.7368,0.7619,12.5
+2026-11-28 16:31,3,clean (keep=True),B_effnetv2s_run3_v2_384_clean,,"D4 TTA, 384px, drop_noisy=True, 20 ep",0.845,0.8422,0.9091,0.8333,12.5
+2026-11-28 16:31,4,clean (keep=True),B_effnetv2s_run3_v2_384_clean,,"D4 TTA, 384px, drop_noisy=True, 20 ep",0.8501,0.8541,0.8333,0.8,12.5
+2026-11-28 16:31,OOF,clean (keep=True),B_effnetv2s_run3_v0_320,,"OOF, D4 TTA",0.8365,0.8381,0.7706,0.7963,
+2026-11-28 16:31,OOF,clean (keep=True),B_effnetv2s_run3_v1_320_clean,,"OOF, D4 TTA",0.8389,0.8375,0.7692,0.7523,
+2026-11-28 16:31,OOF,clean (keep=True),B_effnetv2s_run3_v2_384_clean,0.8528,"OOF, D4 TTA (submission.csv)",0.8458,0.8434,0.7963,0.7788,
+2026-11-28 16:31,OOF,clean (keep=True),B_effnetv2s_run3_avg_all,,"OOF, D4 TTA",0.8458,0.8455,0.8073,0.8073,

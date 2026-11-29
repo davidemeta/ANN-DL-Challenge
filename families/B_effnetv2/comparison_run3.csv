@@ -1,0 +1,5 @@
+candidate,f1_clean,f1_shifted,f1_cigar_clean,f1_cigar_shifted,mean,d_clean_vs_v0,d_shifted_vs_v0,cigar_ok
+v0_320,0.8365,0.8381,0.7706,0.7963,0.8373,0.0,0.0,True
+v1_320_clean,0.8389,0.8375,0.7692,0.7523,0.8382,0.0024,-0.0006,True
+v2_384_clean,0.8458,0.8434,0.7963,0.7788,0.8446,0.0093,0.0053,True
+avg_all,0.8458,0.8455,0.8073,0.8073,0.8457,0.0093,0.0074,True
