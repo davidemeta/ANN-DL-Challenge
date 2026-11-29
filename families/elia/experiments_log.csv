@@ -109,3 +109,15 @@ date,train_set,kaggle,note,fold,experiment,f1_clean,f1_shifted,f1_cigar_clean,f1
 2026-11-28 11:49,clean (keep=True),,ref_256 - flagged labels down-weighted to 0.3 (nested CV),3,lbl_down,0.8483,0.8452,0.8462,0.8462,2.160606062412262
 2026-11-28 11:49,clean (keep=True),,ref_256 - flagged labels down-weighted to 0.3 (nested CV),4,lbl_down,0.8599,0.8544,0.88,0.88,2.149226951599121
 2026-11-28 11:49,clean (keep=True),,ref_256 - flagged labels down-weighted to 0.3 (nested CV),OOF,lbl_down,0.8505,0.8462,0.8235,0.8333,
+2026-11-28 15:28,clean (keep=True),,reference with ConvNeXt-Small (ImageNet-22k -> 1k),0,cnxs_256,0.8646,0.858,0.8,0.75,3.766633566220601
+2026-11-28 15:28,clean (keep=True),,reference with ConvNeXt-Small (ImageNet-22k -> 1k),1,cnxs_256,0.8549,0.8452,0.6667,0.6667,3.341057066122691
+2026-11-28 15:28,clean (keep=True),,reference with ConvNeXt-Small (ImageNet-22k -> 1k),2,cnxs_256,0.8448,0.8484,0.8696,0.8696,3.3211815118789674
+2026-11-28 15:28,clean (keep=True),,reference with ConvNeXt-Small (ImageNet-22k -> 1k),3,cnxs_256,0.8171,0.8136,0.8462,0.8148,3.328472375869751
+2026-11-28 15:28,clean (keep=True),,reference with ConvNeXt-Small (ImageNet-22k -> 1k),4,cnxs_256,0.8412,0.8389,0.88,0.88,3.3279861291249593
+2026-11-28 15:28,clean (keep=True),,reference with ConvNeXt-Small (ImageNet-22k -> 1k),OOF,cnxs_256,0.8445,0.8409,0.8167,0.8,
+2026-11-28 15:43,clean (keep=True),,"reference (ConvNeXt-Tiny), seed 43: run-to-run noise",0,ref_256_s43,0.8728,0.8722,0.8333,0.8182,2.162927544116974
+2026-11-28 15:43,clean (keep=True),,"reference (ConvNeXt-Tiny), seed 43: run-to-run noise",1,ref_256_s43,0.8534,0.8388,0.7,0.7,2.164047606786092
+2026-11-28 15:43,clean (keep=True),,"reference (ConvNeXt-Tiny), seed 43: run-to-run noise",2,ref_256_s43,0.8518,0.8485,0.8696,0.8696,2.1463913281758624
+2026-11-28 15:43,clean (keep=True),,"reference (ConvNeXt-Tiny), seed 43: run-to-run noise",3,ref_256_s43,0.8384,0.8302,0.8462,0.8462,2.1639285842577616
+2026-11-28 15:43,clean (keep=True),,"reference (ConvNeXt-Tiny), seed 43: run-to-run noise",4,ref_256_s43,0.8503,0.8468,0.8696,0.8696,2.1606106837590535
+2026-11-28 15:43,clean (keep=True),,"reference (ConvNeXt-Tiny), seed 43: run-to-run noise",OOF,ref_256_s43,0.8535,0.8474,0.8276,0.8246,
