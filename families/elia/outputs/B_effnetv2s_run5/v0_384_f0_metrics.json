@@ -1,0 +1,45 @@
+{
+  "tag": "v0_384_f0",
+  "fold": 0,
+  "f1_clean": 0.8462,
+  "f1_shifted": 0.8491,
+  "f1_cigar_clean": 0.75,
+  "f1_cigar_shifted": 0.7826,
+  "minutes": 4.1,
+  "n_train": 2396,
+  "recipe": {
+    "img_size": 384,
+    "label_smoothing": 0.1,
+    "drop_rate": 0.2,
+    "drop_path_rate": 0.1,
+    "llrd": null,
+    "aug": {
+      "hue_p": 0.5,
+      "hue_max_turn": 0.5,
+      "blur_p": 0.3,
+      "blur_sigma": [
+        0.3,
+        1.3
+      ],
+      "photometric": true,
+      "brightness": [
+        0.8,
+        1.15
+      ],
+      "contrast": [
+        0.85,
+        1.15
+      ],
+      "sky_offset": [
+        -0.03,
+        0.04
+      ],
+      "noise_p": 0.2,
+      "noise_sigma": [
+        0.0,
+        0.015
+      ],
+      "translate": 0.04
+    }
+  }
+}

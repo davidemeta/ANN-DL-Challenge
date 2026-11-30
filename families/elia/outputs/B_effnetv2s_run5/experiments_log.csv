@@ -1,0 +1,26 @@
+date,train_set,kaggle,fold,experiment,note,f1_clean,f1_shifted,f1_cigar_clean,f1_cigar_shifted,minutes
+2026-11-30 18:02,clean (keep=True),,0,B_effnetv2s_run5_v0_384,"D4 TTA, 384px, ls=0.1, drop=0.2/0.1, llrd=None, 20 ep",0.8462,0.8491,0.75,0.7826,4.1
+2026-11-30 18:02,clean (keep=True),,1,B_effnetv2s_run5_v0_384,"D4 TTA, 384px, ls=0.1, drop=0.2/0.1, llrd=None, 20 ep",0.8297,0.8345,0.6667,0.6667,3.2
+2026-11-30 18:02,clean (keep=True),,2,B_effnetv2s_run5_v0_384,"D4 TTA, 384px, ls=0.1, drop=0.2/0.1, llrd=None, 20 ep",0.8449,0.8364,0.7619,0.8,3.2
+2026-11-30 18:02,clean (keep=True),,3,B_effnetv2s_run5_v0_384,"D4 TTA, 384px, ls=0.1, drop=0.2/0.1, llrd=None, 20 ep",0.8258,0.8208,0.8333,0.8333,3.8
+2026-11-30 18:02,clean (keep=True),,4,B_effnetv2s_run5_v0_384,"D4 TTA, 384px, ls=0.1, drop=0.2/0.1, llrd=None, 20 ep",0.8404,0.8432,0.8696,0.8696,4.6
+2026-11-30 18:02,clean (keep=True),,0,B_effnetv2s_run5_v1_lowreg,"D4 TTA, 384px, ls=0.0, drop=0.0/0.05, llrd=None, 20 ep",0.8524,0.8607,0.6364,0.7273,4.7
+2026-11-30 18:02,clean (keep=True),,1,B_effnetv2s_run5_v1_lowreg,"D4 TTA, 384px, ls=0.0, drop=0.0/0.05, llrd=None, 20 ep",0.8364,0.8301,0.7368,0.7368,4.8
+2026-11-30 18:02,clean (keep=True),,2,B_effnetv2s_run5_v1_lowreg,"D4 TTA, 384px, ls=0.0, drop=0.0/0.05, llrd=None, 20 ep",0.831,0.8251,0.6316,0.6316,4.8
+2026-11-30 18:02,clean (keep=True),,3,B_effnetv2s_run5_v1_lowreg,"D4 TTA, 384px, ls=0.0, drop=0.0/0.05, llrd=None, 20 ep",0.8108,0.8167,0.8182,0.8182,4.8
+2026-11-30 18:02,clean (keep=True),,4,B_effnetv2s_run5_v1_lowreg,"D4 TTA, 384px, ls=0.0, drop=0.0/0.05, llrd=None, 20 ep",0.8333,0.8362,0.8696,0.8333,4.7
+2026-11-30 18:02,clean (keep=True),,0,B_effnetv2s_run5_v2_llrd,"D4 TTA, 384px, ls=0.1, drop=0.2/0.1, llrd={'head_lr': 0.001, 'decay': 0.8}, 20 ep",0.8497,0.8423,0.7273,0.7273,4.6
+2026-11-30 18:02,clean (keep=True),,1,B_effnetv2s_run5_v2_llrd,"D4 TTA, 384px, ls=0.1, drop=0.2/0.1, llrd={'head_lr': 0.001, 'decay': 0.8}, 20 ep",0.8218,0.83,0.7,0.7,4.5
+2026-11-30 18:02,clean (keep=True),,2,B_effnetv2s_run5_v2_llrd,"D4 TTA, 384px, ls=0.1, drop=0.2/0.1, llrd={'head_lr': 0.001, 'decay': 0.8}, 20 ep",0.8234,0.8323,0.8,0.8,3.2
+2026-11-30 18:02,clean (keep=True),,3,B_effnetv2s_run5_v2_llrd,"D4 TTA, 384px, ls=0.1, drop=0.2/0.1, llrd={'head_lr': 0.001, 'decay': 0.8}, 20 ep",0.8259,0.8203,1.0,0.9565,3.1
+2026-11-30 18:02,clean (keep=True),,4,B_effnetv2s_run5_v2_llrd,"D4 TTA, 384px, ls=0.1, drop=0.2/0.1, llrd={'head_lr': 0.001, 'decay': 0.8}, 20 ep",0.8201,0.8208,0.8,0.8333,3.1
+2026-11-30 18:02,clean (keep=True),,0,B_effnetv2s_run5_v3_lowreg_llrd,"D4 TTA, 384px, ls=0.0, drop=0.0/0.05, llrd={'head_lr': 0.001, 'decay': 0.8}, 20 ep",0.8472,0.8487,0.7826,0.8182,3.1
+2026-11-30 18:02,clean (keep=True),,1,B_effnetv2s_run5_v3_lowreg_llrd,"D4 TTA, 384px, ls=0.0, drop=0.0/0.05, llrd={'head_lr': 0.001, 'decay': 0.8}, 20 ep",0.828,0.8257,0.7619,0.7619,3.2
+2026-11-30 18:02,clean (keep=True),,2,B_effnetv2s_run5_v3_lowreg_llrd,"D4 TTA, 384px, ls=0.0, drop=0.0/0.05, llrd={'head_lr': 0.001, 'decay': 0.8}, 20 ep",0.8331,0.8346,0.6316,0.7368,3.2
+2026-11-30 18:02,clean (keep=True),,3,B_effnetv2s_run5_v3_lowreg_llrd,"D4 TTA, 384px, ls=0.0, drop=0.0/0.05, llrd={'head_lr': 0.001, 'decay': 0.8}, 20 ep",0.8227,0.8159,0.9091,0.9091,3.2
+2026-11-30 18:02,clean (keep=True),,4,B_effnetv2s_run5_v3_lowreg_llrd,"D4 TTA, 384px, ls=0.0, drop=0.0/0.05, llrd={'head_lr': 0.001, 'decay': 0.8}, 20 ep",0.8219,0.8275,0.8696,0.9091,3.1
+2026-11-30 18:02,clean (keep=True),,OOF,B_effnetv2s_run5_v0_384,"OOF, D4 TTA (submission.csv)",0.8376,0.8369,0.7818,0.7963,
+2026-11-30 18:02,clean (keep=True),,OOF,B_effnetv2s_run5_v1_lowreg,"OOF, D4 TTA",0.833,0.8339,0.7429,0.7547,
+2026-11-30 18:02,clean (keep=True),,OOF,B_effnetv2s_run5_v2_llrd,"OOF, D4 TTA",0.8284,0.8295,0.8073,0.8073,
+2026-11-30 18:02,clean (keep=True),,OOF,B_effnetv2s_run5_v3_lowreg_llrd,"OOF, D4 TTA",0.8307,0.8305,0.7963,0.8302,
+2026-11-30 18:02,clean (keep=True),,OOF,B_effnetv2s_run5_avg_all,"OOF, D4 TTA",0.8368,0.8396,0.7928,0.8148,
