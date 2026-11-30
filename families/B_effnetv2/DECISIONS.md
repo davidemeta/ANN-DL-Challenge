@@ -184,7 +184,8 @@ Logs in `experiments_log.csv` / `comparison_run3.csv`; full outputs in `outputs/
 - Per class (mean of clean and shifted, v2): disturbed **0.52**, loose 0.74, tight 0.78, cigar 0.79,
   all others >= 0.86. *Disturbed* is still under-predicted (3.6% of test predictions vs 6.1% true).
 - Vs Elia's ConvNeXt-T (0.844 / 0.820): equal on clean, **+0.023 on shifted**.
-- **Kaggle public: 0.8528** (Elia ConvNeXt-T: 0.832), above both OOF scores (0.8458 / 0.8434): the
+- **Kaggle public: 0.8528** (team on 2026-11-29: Elia ConvNeXt-T ref 0.865, Sajad DINOv2-L
+  ensembles 0.873, Fatemeh best 0.8747; family B is the weakest single model), above both OOF scores (0.8458 / 0.8434): the
   shifted validation stays a slightly pessimistic proxy, as for Elia's model. Public scores of the
   three runs: run 1 0.8475, run 2 0.8489, run 3 0.8528 -> same order as the OOF, with smaller gaps
   (OOF +0.017 run 1 -> 3, public +0.005: the public set is a subset of the test, a few thousandths of
@@ -195,8 +196,80 @@ Logs in `experiments_log.csv` / `comparison_run3.csv`; full outputs in `outputs/
 
 Next: 384 px **without** label cleaning (simpler, nothing lost), and work on *disturbed*.
 
-Later: ensemble with the ConvNeXt families, EfficientNetV2-M, two-pass cleaning with the
-cross-family OOF, de-tinting the test images.
+## 8. Class 0 *disturbed* and run 4: binary specialist (`B_disturbed_specialist.ipynb`)
+
+**Why disturbed.** It is the biggest lever left: with disturbed perfect, the run 3 OOF would go from 0.8458
+to **0.898** (tight/loose perfect: 0.8726; cigar perfect: 0.8539). Full analysis, written so it can be
+handed to someone else: `docs/disturbed_brief.md`.
+
+**What the analysis on the OOF found (2026-11-29/30)**
+- *Labels*: according to the Galaxy10 compilation code (DES notebook; the DECaLS rules not checked here), disturbed comes from Galaxy Zoo votes for tidal debris or a
+  major/minor disturbance with few merger votes, a question asked of every galaxy. So it behaves as an
+  **attribute on top of a morphology**, not a morphology of its own. In a generic embedding (ConvNeXtV2)
+  it has the weakest neighbourhood structure of all classes (kNN lift 1.9x).
+- *Sub-groups of the 182*: 76 found (small, blue, irregular); 48 look like spirals (predicted loose or
+  barred); 36 look like smooth ellipticals (nothing visible even with an asinh stretch; team #1 finds 3
+  of 36); 22 other.
+- *Team ensemble #1* (OOF 0.8657 / 0.8611, public 0.8731): disturbed F1 0.562. The disturbed <-> loose
+  border is symmetric (32 disturbed called loose, 35 loose called disturbed). 83 of the 182 are missed
+  by both family B and the team. On the 40 images where the two models disagree between 0 and 7, B is
+  right 20 times and the team 18 times: even choosing perfectly in those cases would add only +0.007.
+- *Tried, none passes the 0.005 rule*: nested-CV logit bias on class 0 (-0.001); entropy as an
+  anomaly score (AUC 0.73 vs 0.92 for p0); CAS asymmetry (AUC 0.54 vs loose); contour and arm
+  measures with a stacker (+0.0011 on B, -0.0001 on the team); frozen-feature local specialists
+  (at most +0.0006); blending B with the team (+0.0025, 90% CI [-0.0015, +0.0066]).
+
+**Run 4 design.** One binary EfficientNetV2-S per fold (384 px, 20 epochs, run 3 augmentation, BCE
+with pos_weight 3, soft targets 0.05/0.95), trained only on disturbed vs the classes it is confused with
+(1 merging, 3 in-between, 5 barred, 6 tight, 7 loose); all 182 disturbed kept (a smooth core can be a
+valid positive, since tidal debris counts). Validation scores every image of the fold (clean and
+shifted, D4 TTA). Combination, evaluated locally with `eval_disturbed_specialist.py`: on images whose
+team top class is in {0, 1, 3, 5, 6, 7}, `log p0_team += a * specialist_logit + b`, with `a, b` chosen by
+nested CV. Success fixed in advance: >= +0.005 on the mean of clean and shifted weighted F1 with a
+paired-bootstrap 90% interval above 0, one run only.
+
+### Run 4 results (2026-11-30, Kaggle T4, 79 min)
+
+Outputs in `outputs/B_disturbed_specialist/` (not committed).
+
+| | team #1 | team #1 + specialist |
+|---|---|---|
+| weighted F1 clean | 0.8657 | 0.8634 |
+| weighted F1 shifted | 0.8611 | 0.8607 |
+| disturbed F1 clean | 0.562 | 0.548 |
+| spiral-looking disturbed found | 16 / 48 | 15 / 48 |
+
+- Gain **-0.0014**, bootstrap 90% [-0.0034, +0.0004]: **FAIL**, no submission written. The nested CV
+  gives the specialist a small weight in every fold (a = 0.1-0.3).
+- The specialist ranks disturbed worse than the 10-class models: OOF AUC vs spirals 0.827 (family B p0
+  0.892, team p0 0.913), unstable across folds (0.79-0.89). Inside each class the team predicts, it finds
+  the hidden disturbed worse than the team's own p0: loose 0.716 vs 0.808, barred 0.800 vs 0.917,
+  in-between 0.539 vs 0.714. Its correlation with the team (0.34) is low because it is noisier, not
+  because it knows something else. With ~145 positives per fold a binary model learns less than a
+  10-class one, where the other classes also teach what disturbed is not.
+
+**Decision: work on disturbed stops here.** Every targeted attempt stays below the margin; the limit
+looks like the labels and the image resolution, not the model. Effort moves to the training recipe,
+which acts on every class (run 5: reduced regularisation and layer-wise learning rates).
+
+## 9. Run 5 (`B_effnetv2_run5.ipynb`) and end of family B
+
+**Why.** The organisers' hints on regularisation and fine-tuning: in run 3 the train loss (0.65)
+stays above the validation loss (0.52), a sign of under-fitting from too much regularisation.
+Run 5 tests the two fixes separately on all 5 folds, against the run 3 recipe at 384 px (`v0_384`):
+
+- `v1_lowreg`: label smoothing 0.1 -> 0, dropout 0.2 -> 0, drop path 0.1 -> 0.05;
+- `v2_llrd`: layer-wise LR decay (head 1e-3, decay 0.8 per depth, stem 6.3e-5);
+- `v3_lowreg_llrd`: both together.
+
+**Result.** Both changes lower the OOF weighted F1 compared with the run 3 recipe, alone and
+together, so neither is kept. Run 3 `v2_384_clean` (0.8458 / 0.8434, public 0.8528) stays the best
+family B model.
+
+**Decision: family B stops here.** Five runs took the model from 0.827 to 0.8458 OOF (the gain comes
+from 20 epochs and 384 px); label cleaning, MixUp, a disturbed specialist and the recipe changes of
+run 5 bring nothing. In the team blend family B adds about +0.0025, not significant. Its OOF
+predictions and submissions stay available for the team ensemble.
 
 Sources: Elia's notebooks `eda/elia/00-03` and `families/elia/10_baseline.ipynb`;
 [Scaling Laws for Galaxy Images](https://arxiv.org/abs/2404.02973);
