@@ -1,6 +1,6 @@
 # Family B - EfficientNetV2-S: study and decisions
 
-Notebook: `B_effnetv2_kaggle.ipynb` (Kaggle, inputs `an2dl2627-data` + `batchsize4-shared-split`).
+Notebook: `notebooks/run1_augmentation_study.ipynb` (Kaggle, inputs `an2dl2627-data` + `batchsize4-shared-split`).
 Data, folds and shifted validation are the team's shared ones (Elia, `eda/elia/`, branch
 `elia/exploration`); nothing here recomputes them.
 
@@ -72,7 +72,7 @@ the shifted validation is a slightly pessimistic but good proxy. Weakest classes
 
 ## 5. Run 1 results (2026-11-27, T4, 125 min)
 
-Notebook `B_effnetv2_kaggle.ipynb`, logs in `experiments_log.csv` / `ablation_run1.csv`.
+Notebook `notebooks/run1_augmentation_study.ipynb`, logs in `results/experiments_log.csv` / `results/run1_ablation.csv`.
 
 | fold-0 step | F1 clean | F1 shifted | decision |
 |---|---|---|---|
@@ -94,10 +94,10 @@ Error analysis on the OOF:
 - confident learning on the OOF (p(label) < 0.05, other class > 0.7): **128 images (4.3%)**, 40 of
   them *disturbed* (22% of the class), 31 *loose spiral*; a visual check shows mostly real label errors
   (smooth ellipticals labelled *disturbed*, an edge-on labelled *loose spiral*). List:
-  `label_noise_run1.csv`. The OOF probabilities come from models that never saw the image; using them
+  `results/run1_label_noise.csv`. The OOF probabilities come from models that never saw the image; using them
   to drop training images leaks fold labels only at second order (standard practice).
 
-## 6. Run 2 (`B_effnetv2_run2_kaggle.ipynb`)
+## 6. Run 2 (`notebooks/run2_resolution_cleaning_mixup.ipynb`)
 
 ### Plan
 
@@ -140,7 +140,7 @@ Not in run 2, on purpose:
 - Averaging run 1 and run 2 does not help (0.838): the two agree on 92% of the images.
 - Validation F1 (EMA, no TTA) peaks at epochs 10-16; the last epoch is 0.005-0.012 lower.
 
-## 7. Run 3 (`B_effnetv2_run3.ipynb`)
+## 7. Run 3 (`notebooks/run3_384px_5folds.ipynb`)
 
 The open questions (label cleaning, 384 px) are effects of +0.005..0.01, below the fold-0 noise, so
 run 3 trains **three variants on all 5 folds** with the same seeds (paired comparison on 2,995 OOF
@@ -162,13 +162,13 @@ made for shift augmentations. Every candidate writes its own OOF / test probabil
 
 ### Run 3 results (2026-11-28, Kaggle T4, 253 min)
 
-Logs in `experiments_log.csv` / `comparison_run3.csv`; full outputs in `outputs/B_effnetv2s_run3/`.
+Logs in `results/experiments_log.csv` / `results/run3_comparison.csv`; full outputs in `outputs/B_effnetv2s_run3/`.
 
 | candidate | OOF F1 clean | OOF F1 shifted | mean | vs v0 |
 |---|---|---|---|---|
 | `v0_320` (control) | 0.8365 | 0.8381 | 0.8373 | - |
 | `v1_320_clean` | 0.8389 | 0.8375 | 0.8382 | +0.001 |
-| **`v2_384_clean`** | **0.8458** | **0.8434** | **0.8446** | **+0.007** -> `submission_run3.csv` |
+| **`v2_384_clean`** | **0.8458** | **0.8434** | **0.8446** | **+0.007** -> `submissions/submission_run3.csv` |
 | average of the three | 0.8458 | 0.8455 | 0.8457 | +0.008 |
 
 - **Run-to-run noise**: `v0` repeats run 2 and moves by 0.004 clean / 0.002 shifted (0.8401 / 0.8365
@@ -196,11 +196,11 @@ Logs in `experiments_log.csv` / `comparison_run3.csv`; full outputs in `outputs/
 
 Next: 384 px **without** label cleaning (simpler, nothing lost), and work on *disturbed*.
 
-## 8. Class 0 *disturbed* and run 4: binary specialist (`B_disturbed_specialist.ipynb`)
+## 8. Class 0 *disturbed* and run 4: binary specialist (`notebooks/run4_disturbed_specialist.ipynb`)
 
 **Why disturbed.** It is the biggest lever left: with disturbed perfect, the run 3 OOF would go from 0.8458
 to **0.898** (tight/loose perfect: 0.8726; cigar perfect: 0.8539). Full analysis, written so it can be
-handed to someone else: `docs/disturbed_brief.md`.
+handed to someone else: `analysis/disturbed_brief.md`.
 
 **What the analysis on the OOF found (2026-11-29/30)**
 - *Labels*: according to the Galaxy10 compilation code (DES notebook; the DECaLS rules not checked here), disturbed comes from Galaxy Zoo votes for tidal debris or a
@@ -223,7 +223,7 @@ handed to someone else: `docs/disturbed_brief.md`.
 with pos_weight 3, soft targets 0.05/0.95), trained only on disturbed vs the classes it is confused with
 (1 merging, 3 in-between, 5 barred, 6 tight, 7 loose); all 182 disturbed kept (a smooth core can be a
 valid positive, since tidal debris counts). Validation scores every image of the fold (clean and
-shifted, D4 TTA). Combination, evaluated locally with `eval_disturbed_specialist.py`: on images whose
+shifted, D4 TTA). Combination, evaluated locally with `analysis/eval_disturbed_specialist.py`: on images whose
 team top class is in {0, 1, 3, 5, 6, 7}, `log p0_team += a * specialist_logit + b`, with `a, b` chosen by
 nested CV. Success fixed in advance: >= +0.005 on the mean of clean and shifted weighted F1 with a
 paired-bootstrap 90% interval above 0, one run only.
@@ -252,7 +252,7 @@ Outputs in `outputs/B_disturbed_specialist/` (not committed).
 looks like the labels and the image resolution, not the model. Effort moves to the training recipe,
 which acts on every class (run 5: reduced regularisation and layer-wise learning rates).
 
-## 9. Run 5 (`B_effnetv2_run5.ipynb`) and end of family B
+## 9. Run 5 (`notebooks/run5_lowreg_llrd.ipynb`) and end of family B
 
 **Why.** The organisers' hints on regularisation and fine-tuning: in run 3 the train loss (0.65)
 stays above the validation loss (0.52), a sign of under-fitting from too much regularisation.
@@ -270,6 +270,39 @@ family B model.
 from 20 epochs and 384 px); label cleaning, MixUp, a disturbed specialist and the recipe changes of
 run 5 bring nothing. In the team blend family B adds about +0.0025, not significant. Its OOF
 predictions and submissions stay available for the team ensemble.
+
+## 10. Last check on *disturbed*: resolution and contrast stretch (`notebooks/run6_disturbed_resolution_asinh.ipynb`)
+
+**Why.** On the team OOF disturbed has precision 66%, recall 49%, F1 0.56 and AUC of p0 0.93: far
+from random, but moving the decision threshold never gives more than F1 0.571 (any bias on p0 trades
+precision for recall one to one), so the model has to rank disturbed better. Resolution is the only
+change that ever helped family B, and tidal features are faint and a few pixels wide in the native
+256 px images. Two levers, on folds 0-1 only (72 disturbed in 1,198 validation images), run 3 recipe:
+- 512 px input (2x native; at 512 px each batch of 32 runs as 2 x 16 with gradient accumulation);
+- asinh stretch: per image the sky level (median) is subtracted, then `asinh(10 x) / asinh(10)` lifts
+  the faint parts; applied after augmentation, on train and validation alike.
+
+Rule fixed in advance: a variant goes to 5 folds only if the AUC of p0 (disturbed vs rest) rises by
+at least 0.02 on both clean and shifted with no loss of weighted F1.
+
+### Results (2026-12-01, Kaggle T4, 151 min)
+
+| variant | weighted F1 clean / shifted | disturbed F1 clean / shifted | AUC p0 clean / shifted | AUC vs spirals clean / shifted |
+|---|---|---|---|---|
+| `v0_384` (control) | 0.8464 / 0.8383 | 0.569 / 0.541 | 0.929 / 0.932 | 0.909 / 0.914 |
+| `v1_512` | 0.8395 / 0.8443 | 0.496 / 0.483 | 0.928 / 0.925 | 0.902 / 0.899 |
+| `v2_384_asinh` | 0.8419 / 0.8401 | 0.538 / 0.574 | 0.925 / 0.930 | 0.905 / 0.913 |
+| `v3_512_asinh` | 0.8444 / 0.8472 | 0.541 / 0.513 | 0.920 / 0.920 | 0.892 / 0.893 |
+
+- **No variant passes**: the AUC of disturbed goes down in all three (-0.001 to -0.012) and the
+  disturbed F1 does not rise.
+- 512 px raises the shifted F1 a little (+0.006 / +0.009) and lowers the clean one; the mean gain of
+  `v3` is +0.003 on 2 folds, below the 0.005 margin, at almost twice the training time.
+
+**Decision.** Neither more detail (512 px) nor lifting the faint parts (asinh) helps the model find
+disturbed. With the specialist (section 8), the structure measures and the threshold study, every
+reasonable lever has been tried: the limit is the labels of this class, not what the model can see.
+Work on disturbed is closed.
 
 Sources: Elia's notebooks `eda/elia/00-03` and `families/elia/10_baseline.ipynb`;
 [Scaling Laws for Galaxy Images](https://arxiv.org/abs/2404.02973);

@@ -1,4 +1,4 @@
-"""Local evaluation of the disturbed specialist (B_disturbed_specialist.ipynb) on top of a team OOF.
+"""Local evaluation of the disturbed specialist (run4_disturbed_specialist.ipynb) on top of a team OOF.
 
 Rule: on images whose team top class is in GATE, log p0_team += a * specialist_logit + b; a, b picked by
 nested CV on the folds (chosen on 4 folds, applied to the 5th) maximising the mean of clean and shifted
@@ -6,7 +6,7 @@ weighted F1. Success: gain >= 0.005 and paired-bootstrap 90% interval above 0. I
 is given, a, b are refit on all OOF and a submission is written from the team test probabilities.
 
 usage (from the repo root):
-  .venv/bin/python families/B_effnetv2/eval_disturbed_specialist.py \
+  .venv/bin/python families/B_effnetv2/analysis/eval_disturbed_specialist.py \
       --spec outputs/B_disturbed_specialist \
       --team outputs/team_oof/for_davide_OOF/1_E17_main_V4_E15_D [--write]
 """

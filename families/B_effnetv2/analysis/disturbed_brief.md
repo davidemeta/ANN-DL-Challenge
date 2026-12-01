@@ -234,10 +234,10 @@ La scelta dei pesi di fusione usa solo predizioni interne ai quattro fold dispon
 ### Riproduzione dalla radice del repository
 
 ```sh
-.venv/bin/python families/B_effnetv2/disturbed_structure.py
-.venv/bin/python families/B_effnetv2/eval_disturbed_structure.py
-.venv/bin/python families/B_effnetv2/disturbed_patches.py
-.venv/bin/python families/B_effnetv2/eval_disturbed_patches.py
+.venv/bin/python families/B_effnetv2/analysis/disturbed_structure.py
+.venv/bin/python families/B_effnetv2/analysis/eval_disturbed_structure.py
+.venv/bin/python families/B_effnetv2/analysis/disturbed_patches.py
+.venv/bin/python families/B_effnetv2/analysis/eval_disturbed_patches.py
 ```
 
 I risultati per ID e le metriche complete sono in `outputs/B_disturbed_structure/`. La figura mostra i primi tre ID per etichetta reale fra le immagini che la correzione dei contorni sposta da 7 a 0 sul clean.

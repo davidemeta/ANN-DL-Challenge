@@ -1,6 +1,6 @@
 """Measure faint connected isophotes and spiral coherence in the challenge PNGs.
 
-Run from the repository root with .venv/bin/python families/B_effnetv2/disturbed_structure.py
+Run from the repository root with .venv/bin/python families/B_effnetv2/analysis/disturbed_structure.py
 """
 import argparse
 from pathlib import Path
