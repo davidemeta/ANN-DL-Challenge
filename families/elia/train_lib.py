@@ -64,6 +64,9 @@ def baseline_config(**overrides):
         lines_p=0.0, patch_p=0.0,                     # synthetic coloured lines / rectangles (also act as cutout)
         class_weight_power=0.0,                       # CE class weights (1/frequency)^power; 0 = no weights
         save_models=False,                            # model weights are ~110 MB per fold
+        # --- learning curve (notebook 19): train on a stratified fraction of every training fold ---
+        train_frac=1.0,                               # 1.0 = all training images (older runs unchanged)
+        eval_every=1,                                 # validate every n epochs (and always at the last one)
     )
     cfg.update(overrides)
     return cfg
@@ -377,6 +380,20 @@ def _nll(p, y):
 # ============================================================================ #
 # One fold                                                                     #
 # ============================================================================ #
+def subsample(idx, y, frac, seed):
+    """Stratified subset of the images idx: keeps round(frac * n) images of every class (at least 1).
+
+    Nested: with the same seed, the subset for a smaller frac is contained in the subset for a larger one,
+    because the random order inside each class does not depend on frac. The global random state is untouched.
+    """
+    rng = np.random.default_rng(seed)
+    keep = []
+    for c in np.unique(y[idx]):
+        ic = rng.permutation(idx[y[idx] == c])
+        keep.append(ic[:max(1, int(round(frac * len(ic))))])
+    return np.sort(np.concatenate(keep))
+
+
 def flag_weights(cfg, data, k, tr_idx):
     """Per-image training weights for outer fold k from a label-issue file (cfg["label_flags"]).
 
@@ -437,7 +454,8 @@ def fit_model(cfg, data, tr_idx, va_idx=None, w_tr=None, tag="", verbose=True):
             scheduler.step()
             losses.append(loss.item())
         h = {"epoch": epoch + 1, "train_loss": float(np.mean(losses)), "seconds": time.time() - t0}
-        if va_idx is not None:
+        last = epoch + 1 == cfg["epochs"]
+        if va_idx is not None and ((epoch + 1) % cfg.get("eval_every", 1) == 0 or last):
             y_va = y[va_idx]
             p_c = predict_proba(model, data["X_clean"][va_idx], cfg, tta=False)
             p_s = predict_proba(model, data["X_shift"][va_idx], cfg, tta=False)
@@ -447,7 +465,7 @@ def fit_model(cfg, data, tr_idx, va_idx=None, w_tr=None, tag="", verbose=True):
         history.append(h)
         if verbose:
             msg = f"{cfg['run_name']} | {tag} | epoch {h['epoch']:2d} | train loss {h['train_loss']:.3f}"
-            if va_idx is not None:
+            if "f1_clean" in h:
                 msg += f" | F1 clean {h['f1_clean']:.3f} | F1 shifted {h['f1_shifted']:.3f}"
             print(msg + f" | {h['seconds']:.0f}s")
     return model, pd.DataFrame(history)
@@ -457,6 +475,10 @@ def train_fold(cfg, data, k, verbose=True):
     seed_everything(cfg["seed"] + k)
     fold_ids = data["folds"].fold.to_numpy()
     tr_idx, va_idx = np.where(fold_ids != k)[0], np.where(fold_ids == k)[0]
+    if cfg.get("train_frac", 1.0) < 1.0:       # learning curve: same validation, fewer training images
+        tr_idx = subsample(tr_idx, data["y"], cfg["train_frac"], seed=1000 + k)
+        if verbose:
+            print(f"{cfg['run_name']} | fold {k}: training on {len(tr_idx)} images ({cfg['train_frac']:.0%})")
     w_tr = flag_weights(cfg, data, k, tr_idx)
     if cfg.get("label_flags") and verbose:
         print(f"{cfg['run_name']} | fold {k}: {int((w_tr != 1).sum())} flagged training images "
