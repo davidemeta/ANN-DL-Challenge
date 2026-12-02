@@ -3,7 +3,7 @@
 
 % Team data: 4 members.
 \teamname{Team Name}
-\member{Name1 Surname1}{Student ID 1}{kaggle1}
+\member{Davide Meta}{11267024}{davidemeta04}
 \member{Name2 Surname2}{Student ID 2}{kaggle2}
 \member{Name3 Surname3}{Student ID 3}{kaggle3}
 \member{Name4 Surname4}{Student ID 4}{kaggle4}
@@ -20,21 +20,39 @@
 \label{sec:dataset}
 % =========================================================
 
-\guide{Describe the dataset in no more than five lines of text in the
-compiled report. Include only the essential information: task, dataset
-size, classes/targets, and any relevant class imbalance or other key
-characteristics.}
+% Max five compiled lines (template rule).
+The task is to classify $256\times256$ RGB telescope images of galaxies into
+ten morphological classes (from \emph{disturbed} and \emph{merging} to three
+kinds of spirals and two kinds of edge-on discs), scored by weighted F1. There
+are 4,328 training and 14,736 test images, and the classes range from 83
+\emph{cigar} to 744 \emph{round smooth} images. About 31\% of the training set
+is corrupted, with 332 pasted alien faces with random labels, 996 brightened
+noisy copies of other images with wrong labels, 3 wrongly labelled duplicates,
+1 blank and 1 broken image.
 
 % =========================================================
 \section{Pre-processing}
 \label{sec:preprocessing}
 % =========================================================
 
-\guide{Briefly describe any data cleaning and pre-processing steps shared
-by the experiments (e.g., removing invalid samples, resizing,
-normalization). This section is optional: if no pre-processing is needed,
-it may be omitted. Report experiment-specific changes in
-Section~\ref{sec:log}.}
+Two independent audits of the training set produced the same list of 2,995
+clean images. Matching the stars around each galaxy shows that 890 of the 996
+noisy images are copies of 652 clean images, with the label always swapped
+between \emph{round smooth} and \emph{in-between smooth} or between
+\emph{barred} and \emph{tight spirals}. We therefore drop all 1,333 corrupted images rather than
+relabel them. After cleaning the classes range from 56 \emph{cigar} to 446
+\emph{round smooth} images.
+
+None of these corruptions appears in the test set, which differs from the
+training set in other ways. A classifier trained on simple image statistics
+tells clean training images from test images with an AUC of 0.94, mainly
+because the test is smoother. About 28\% of the test galaxies have their hue
+rotated by roughly 120 degrees and about 20\% are blurred. All experiments
+therefore share five fixed stratified folds of the clean set, and every
+validation image is scored twice, as it is (\emph{clean}) and with a fixed
+distortion that mimics the test (\emph{shifted}), namely a hue rotation of 100
+to 140 degrees on 27\% of the images and a Gaussian blur with $\sigma$ between
+0.6 and 1.0 on 20\%. Resolution and augmentation are set per experiment.
 
 % =========================================================
 \section{Experiments Log}
@@ -105,6 +123,10 @@ public leaderboard, so we keep it.'' One table row per variant.}
 
 % Copy the E03 block for each further experiment (E04, E05, ...).
 
+% Davide's experiments (EfficientNetV2-S, disturbed class, DINOv2 E33/E34).
+% Move them to their chronological place and renumber EXX when merging.
+\input{contributions/davide_meta_sections}
+
 \guide{At the end of the log, briefly compare the experiments: which
 changes helped, whether offline and leaderboard scores agreed, and what
 limitations remain. If relevant, mention promising changes not tested.}
@@ -122,11 +144,13 @@ limitations remain. If relevant, mention promising changes not tested.}
 \appendix
 
 \section{Team Contributions (mandatory)}
-\guide{One line per member, listing experiments and other
-activities. Example:}
+% Renumber the EfficientNetV2-S and disturbed subsections when the log is merged.
+\textbf{Davide Meta}: exploratory data analysis and audit of the training set
+(merged with the one by Elia Awad), measurement of the test shift, augmentation
+study with Elia Awad, EfficientNetV2-S family as ensemble candidate, disturbed
+class study and inference time corrections, E33, E34, report writing.
 
-\guide{\textbf{Name1 Surname1}: data analysis, pre-processing study, E01.\\
-\textbf{Name2 Surname2}: validation protocol, E02, final ensemble.\\
+\guide{\textbf{Name2 Surname2}: validation protocol, E02, final ensemble.\\
 \textbf{Name3 Surname3}: augmentation study, E03, report writing.\\
 \textbf{Name4 Surname4}: hyperparameter tuning, E04, final report revision.}
 
