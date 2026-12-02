@@ -61,16 +61,21 @@ labels, which come from volunteer votes, are noisy in both directions.
 Model D trains at 252\,px although DINOv2 is pretrained up to 518\,px, and
 resolution was the one change that helped EfficientNetV2-S. We retrain D on the
 same folds with one change at a time, either 364\,px inputs ($26\times26$
-patches) or no label smoothing and a drop path rate of 0.05. Both variants beat
-D on both validations, and 364\,px also clears our noise margin of $0.005$
-(positive in 93\% and 97\% of paired bootstrap resamples). The $\pm$ values are
-standard deviations over the five folds and are larger than the paired
-differences we compare. A similar gain of another D variant disappeared on a
-second split, so we repeat both variants on split~1 before blending. % TODO: E34 result and blend.
+patches) or no label smoothing and a drop path rate of 0.05. On the
+first split both variants beat D, and 364\,px also clears our noise margin of
+$0.005$ (positive in 93\% and 97\% of paired bootstrap resamples). A similar
+gain of another D variant had disappeared on a second split, so we repeated both
+on split~1 before blending. There 364\,px matches D almost exactly and the
+weaker regularisation is slightly worse, so neither is kept and D stays at
+252\,px. A single split can therefore show a spurious gain of about $0.006$,
+which is why we accept a change only when it holds on two splits. The $\pm$
+values are standard deviations over the five folds.
 
 \begin{results}
-    D (DINOv2 ViT-B/14, 252\,px)                 & 0.855\,/\,0.851 & -- \\
-    D at 364\,px                                 & 0.861{\scriptsize$\pm$.016}\,/\,0.859{\scriptsize$\pm$.013} & -- \\
-    D without label smoothing, drop path 0.05    & 0.858{\scriptsize$\pm$.011}\,/\,0.856{\scriptsize$\pm$.009} & -- \\
-    D at 364\,px on split 1                      & -- & -- \\
+    D (DINOv2 ViT-B/14, 252\,px), split 0       & 0.855\,/\,0.851 & -- \\
+    D at 364\,px, split 0                        & 0.861{\scriptsize$\pm$.016}\,/\,0.859{\scriptsize$\pm$.013} & -- \\
+    D without label smoothing, drop path 0.05, split 0 & 0.858{\scriptsize$\pm$.011}\,/\,0.856{\scriptsize$\pm$.009} & -- \\
+    D, split 1                                   & 0.857\,/\,0.856 & -- \\
+    D at 364\,px, split 1                        & 0.857{\scriptsize$\pm$.015}\,/\,0.856{\scriptsize$\pm$.018} & -- \\
+    D without label smoothing, drop path 0.05, split 1 & 0.854{\scriptsize$\pm$.014}\,/\,0.854{\scriptsize$\pm$.018} & -- \\
 \end{results}

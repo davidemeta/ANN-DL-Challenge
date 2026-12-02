@@ -14,7 +14,7 @@ larger than the paired differences, which are judged with the 0.005 margin and t
 1. **Family B, EfficientNetV2-S** (`tf_efficientnetv2_s.in21k_ft_in1k`): a pure-CNN family, different from the
    team's ConvNeXt and DINOv2 models, meant as a source of diverse errors for the ensemble. Runs 1-6, including the
    work on class 0 (*disturbed*).
-2. **DINOv2 model D recipe checks**: 364 px and lower regularisation (E33), split-1 confirmation (E34, running).
+2. **DINOv2 model D recipe checks**: 364 px and lower regularisation (E33), split-1 confirmation (E34): not confirmed.
 3. Side checks on the team ensemble: *disturbed* analysis and inference-time corrections (sections 4-5).
 
 ## 2. Family B: EfficientNetV2-S (runs 1-6)
@@ -147,11 +147,21 @@ family B. Lower regularisation hurt EfficientNetV2-S (run 5) but D is a larger m
 - Disturbed F1 unchanged (0.53-0.55).
 - Cost: 364 px ~36 min train + 22 min test per fold (10.2 GB, no gradient checkpointing); low-reg ~17 + 12 min.
 
-### E34: split-1 confirmation (running, ~4 h 30)
+### E34: split-1 confirmation (2026-12-02, T4 x2, 212 min)
 `families/dinov2_checks/E34_dinov2_r364_lowreg_split1.ipynb`. Same code on split 1 (StratifiedKFold seed 1),
-compared with D on split 1 (E25: 0.8571 / 0.8557), because E28a's +0.005 on Elia's split vanished on split 1.
-A variant is confirmed if it beats D split 1 on both views; then CPU blend check against C3 (public 0.8772),
-replacing D / Ds1 with the 364 px versions. **TODO: result.**
+compared with D on split 1 (E25), because E28a's +0.005 on Elia's split vanished on split 1. Rule: confirmed only
+if it beats D split 1 on both views.
+
+| variant (split 1) | offline | public |
+|---|---|---|
+| D split 1 (E25) | 0.8571 / 0.8557 | -- |
+| 364 px | 0.8568 ± 0.015 / 0.8557 ± 0.018 | -- |
+| label smoothing 0, drop-path 0.05 | 0.8536 ± 0.014 / 0.8541 ± 0.018 | -- |
+
+Neither is confirmed: 364 px vs D -0.0002 / -0.0001 (bootstrap positive 47% / 49%), low-reg -0.0035 / -0.0016.
+Averaged over both splits the 364 px gain is ~+0.003 / +0.004, below the margin, at 2.4x the training cost.
+The split-0 gain was split luck, as for E28a. D stays at 252 px; no blend check. Lesson for the report: a single
+split can show ~0.006 of spurious gain, so the team's two-split confirmation rule is necessary.
 
 ## 4. Class 0 *disturbed*: analysis without training
 
@@ -185,7 +195,7 @@ within ~1 point (146 / 14,736 labels change): the test differs in the images, no
 The rules ask for experiments that shaped the final solution, failed ones only if motivated. From my work:
 - one subsection on family B (runs 1-3 compressed; runs 5-6 in one sentence);
 - one subsection on *disturbed* (specialist + resolution/asinh + label-noise evidence) as a motivated failure;
-- one subsection on E33/E34 (364 px DINOv2), with its blend result if confirmed;
+- one subsection on E33/E34 (364 px DINOv2): gain on split 0, not confirmed on split 1, a motivated failure that shows why the two-split rule matters;
 - the inference-time checks as one sentence in the closing comparison.
 
 ## 7. For the appendix
@@ -200,5 +210,5 @@ The rules ask for experiments that shaped the final solution, failed ones only i
 The rules require fully executed notebooks with visible outputs. The repository copies have no outputs (they are
 the versions imported into Kaggle), so the executed versions must be downloaded from Kaggle:
 - run 3 (`v2_384_clean`, final family B model);
-- E33, and E34 when done (essential if 364 px enters the final blend);
+- E33 and E34, only if the DINOv2 subsection stays in the report;
 - run 4 and run 6 if the disturbed subsection stays in the report.

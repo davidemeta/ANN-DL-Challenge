@@ -71,6 +71,9 @@ from_pred("team + 10 per-class biases", h["y"], h["fold"], h["nested"]["clean"],
 # E33: per-fold scores from the Kaggle log (families/dinov2_checks/README.md)
 add("E33a r364", [0.8824, 0.8681, 0.8533, 0.8413, 0.8575], [0.8787, 0.8617, 0.8468, 0.8477, 0.8594])
 add("E33b lowreg", [0.8717, 0.8684, 0.8532, 0.8498, 0.8467], [0.8650, 0.8653, 0.8504, 0.8493, 0.8493])
+# E34: per-fold scores from the Kaggle log, split 1
+add("E34 r364 split 1", [0.8507, 0.8481, 0.8731, 0.8719, 0.8402], [0.8435, 0.8461, 0.8609, 0.8855, 0.8421])
+add("E34 lowreg split 1", [0.8474, 0.8404, 0.8646, 0.8730, 0.8431], [0.8458, 0.8362, 0.8702, 0.8766, 0.8420])
 
 t = pd.DataFrame(rows)
 t.to_csv(Path(__file__).with_name("fold_std.csv"), index=False, float_format="%.4f")
