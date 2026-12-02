@@ -12,8 +12,6 @@
 \begin{document}
 
 \maketitle
-\showrules % Read and understand the rules, then remove this command
-           % to use the full three-page allowance.
 
 % =========================================================
 \section{Dataset Description}
@@ -35,101 +33,202 @@ noisy copies of other images with wrong labels, 3 wrongly labelled duplicates,
 \label{sec:preprocessing}
 % =========================================================
 
-Two independent audits of the training set produced the same list of 2,995
-clean images. Matching the stars around each galaxy shows that 890 of the 996
+Three independent audits of the training set agree on the corrupted images up
+to two of them. Matching the stars around each galaxy shows that 890 of the 996
 noisy images are copies of 652 clean images, with the label always swapped
-between \emph{round smooth} and \emph{in-between smooth} or between
-\emph{barred} and \emph{tight spirals}. We therefore drop all 1,333 corrupted images rather than
-relabel them. After cleaning the classes range from 56 \emph{cigar} to 446
-\emph{round smooth} images.
-
-None of these corruptions appears in the test set, which differs from the
-training set in other ways. A classifier trained on simple image statistics
-tells clean training images from test images with an AUC of 0.94, mainly
-because the test is smoother. About 28\% of the test galaxies have their hue
-rotated by roughly 120 degrees and about 20\% are blurred. All experiments
-therefore share five fixed stratified folds of the clean set, and every
-validation image is scored twice, as it is (\emph{clean}) and with a fixed
-distortion that mimics the test (\emph{shifted}), namely a hue rotation of 100
-to 140 degrees on 27\% of the images and a Gaussian blur with $\sigma$ between
-0.6 and 1.0 on 20\%. Resolution and augmentation are set per experiment.
+between \emph{round} and \emph{in-between smooth} or between \emph{barred} and
+\emph{tight spirals}, so we drop all 1,333 corrupted images rather than relabel
+them. The 2,995 clean images range from 56 \emph{cigar} to 446 \emph{round
+smooth} per class. None of these corruptions appears in the test set, which is
+smoother (a classifier on simple image statistics separates it from clean
+training images with AUC 0.94), has the hue of about 28\% of the galaxies rotated
+by roughly 120 degrees, and about 20\% blurred. Every validation image is
+therefore scored twice, as it is (\emph{clean}) and with a fixed distortion that
+mimics the test (\emph{shifted}), a hue rotation of 100 to 140 degrees on 27\% of
+the images and a Gaussian blur with $\sigma$ between 0.6 and 1.0 on 20\%.
 
 % =========================================================
 \section{Experiments Log}
 \label{sec:log}
 % =========================================================
+% Merged draft (Davide), from Sajad's report, the Team Log (Sec. 1 to 33) and
+% Davide's recap. Placeholders marked TODO wait for Fatemeh and Elia.
 
-\guide{Briefly introduce the final submission, the evaluation protocol,
-and the training choices shared by all experiments.}
-
-% Optional: delete this table if you describe the setup in prose.
-\begin{center}
-\small\color{gray}
-\begin{tabularx}{\linewidth}{@{}lX@{}}
-    \toprule
-    \textbf{Item} & \textbf{Setting} \\
-    \midrule
-    Data split        & \guide{e.g., stratified 80/20 hold-out; 5-fold cross-validation} \\
-    Metric            & \guide{e.g., macro F1, higher is better} \\
-    Repetitions       & \guide{e.g., mean and standard deviation over 3 seeds} \\
-    Training defaults & \guide{e.g., AdamW, learning rate $10^{-3}$ with cosine decay, early stopping on validation F1} \\
-    Compute           & \guide{e.g., one T4 GPU, about 1 hour per run} \\
-    \bottomrule
-\end{tabularx}
-\end{center}
+Our final submission C3 (public 0.8772) averages the class probabilities of two
+equally weighted halves, ConvNeXt models at 256 and 384\,px and a DINOv2
+ViT-B/14, each averaged over three fold splits and a copy trained on all data.
+Our second pick G2 (0.8762) adds DINOv2 models trained with pseudo labels.
+Offline scores are OOF weighted F1, written clean\,/\,shifted, on five fixed
+stratified folds of the clean set (split~0); two more random splits (seeds 1
+and 2) confirm changes and average models. $\pm$ is the standard deviation over
+folds, where available. Each experiment changes one thing, with a threshold
+fixed before the run and a paired bootstrap on the same images, because public
+scores (about 40\% of the test) move by about $\pm0.0045$. Unless stated, models
+use AdamW with cosine decay for 25 epochs, label smoothing 0.1, drop path 0.1,
+the last epoch weights, augmentation by rotation, zoom, shift, hue and colour
+changes, blur, noise, coloured lines and patches, and TTA over 8 rotations and
+flips, on two Kaggle T4 GPUs (1 to 4 hours per five fold run).
 
 % ---------------------------------------------------------
-\subsection{E01: Baseline}
+\subsection{E01: Baseline and augmentation towards the test}
 \label{exp:e01}
 % ---------------------------------------------------------
-\guide{Then, for each
-experiment, explain why you ran it, what changed relative to an earlier
-experiment, and what you observed. Write ``--'' in results tables for
-values not computed or not submitted.}
-
-\guide{Example: ``We start from a [TODO: architecture] trained with the
-shared settings stated above to obtain a reference score. Training
-accuracy exceeds validation accuracy by [TODO] points, which suggests
-overfitting.'' Cite non-standard components~\cite{lecun2015deep}.}
+Our first submission, an EfficientNet-B0 on the 3,994 images left after removing
+aliens and broken images, had no ImageNet weights because the notebook ran
+offline. We then change one thing at a time on fold~0, also scoring an early
+copy of the fold with blur, colour casts and shifts. Normalising the sky
+brightness lowers the score (0.795 to 0.766), noise and blur augmentation is the
+only change that helps, and class weights cost more on the large classes than
+they give on the rare ones.
 
 \begin{results}
-    Baseline CNN & 0.000 $\pm$ 0.000 & 0.000 \\
+    EfficientNet-B0 from scratch            & 0.605\,/\,--    & 0.5359 \\
+    with ImageNet weights                    & 0.809\,/\,0.696 & --     \\
+    with noise and blur augmentation         & 0.806\,/\,0.761 & --     \\
+    with class weights                       & 0.800\,/\,0.662 & --     \\
 \end{results}
 
 % ---------------------------------------------------------
-\subsection{E02: Short Descriptive Title}
+\subsection{E02: Clean labels and a stronger recipe}
 \label{exp:e02}
 % ---------------------------------------------------------
-
-\guide{Example: ``To reduce the overfitting of E01, we add crops and
-flips, then color jitter. Only the second variant also improves the
-public leaderboard, so we keep it.'' One table row per variant.}
+Dropping the label swapped copies and moving to a ConvNeXt-Tiny pretrained on
+ImageNet-22k~\cite{liu2022convnet}, with augmentation that imitates the test,
+five folds and TTA, gives public 0.8654. On the shared split this recipe (V4)
+beats a ConvNeXt-Tiny with only flips and rotations twice as much on the shifted
+view as on the clean one. With EfficientNetV2-S it is worse on every fold, so V4
+becomes the team reference.
 
 \begin{results}
-    \guide{E01 + crops + flips}          & 0.000 $\pm$ 0.000 & --    \\
-    \guide{E01 + crops + flips + jitter} & 0.000 $\pm$ 0.000 & 0.000 \\
+    ConvNeXt-Tiny, flips and rotations       & 0.844\,/\,0.820 & 0.8323 \\
+    V4, clean labels and augmentation like the test & 0.859\,/\,0.851 & 0.8678 \\
+    V4 recipe with EfficientNetV2-S (own folds) & 0.815\,/\,--  & --     \\
 \end{results}
 
 % ---------------------------------------------------------
-\subsection{E03: Short Descriptive Title}
+\subsection{E03: A second model family}
 \label{exp:e03}
 % ---------------------------------------------------------
-
-\guide{\dots}
+V4 at 384\,px (E15) scores the same for 1.7 times the cost, but averaging the two
+helps, and where they disagree each is right only 43\% of the time. We therefore
+add a different family, a DINOv2 ViT-B/14~\cite{oquab2023dinov2} at 252\,px with
+layer wise learning rate decay (model D). Alone it scores like V4, while the
+ensemble E17 gains 0.006 on the shifted view and wins on all five folds.
+% TODO Fatemeh: one sentence on how D was built, public score of D alone.
 
 \begin{results}
-    \guide{\dots} & 0.000 $\pm$ 0.000 & 0.000 \\
+    E15, V4 at 384\,px                       & 0.858\,/\,0.854 & --     \\
+    V4 and E15 averaged                      & 0.863\,/\,0.855 & --     \\
+    D, DINOv2 ViT-B/14 at 252\,px            & 0.855\,/\,0.851 & --     \\
+    E17, (V4\,+\,E15)/2 + D                  & 0.866{\scriptsize$\pm$.019}\,/\,0.861{\scriptsize$\pm$.015} & 0.8731 \\
 \end{results}
 
-% Copy the E03 block for each further experiment (E04, E05, ...).
+% ---------------------------------------------------------
+\subsection{E04: EfficientNetV2-S as a third family}
+\label{exp:e04}
+% ---------------------------------------------------------
+To add a family with different errors we fine tune
+EfficientNetV2-S~\cite{tan2021efficientnetv2} with its own recipe, choosing each
+augmentation on fold~0 against a distortion measured on the test. Blur gains
+0.040 on the shifted view and 384\,px inputs help, while weaker regularisation,
+layer wise learning rate decay and 512\,px inputs score lower on all folds. The
+family stays the weakest and gets weight zero in the team blends (E27).
 
-% Davide's experiments (EfficientNetV2-S, disturbed class, DINOv2 E33/E34).
-% Move them to their chronological place and renumber EXX when merging.
-\input{contributions/davide_meta_sections}
+\begin{results}
+    256\,px, rotation, flips, hue and blur   & 0.827{\scriptsize$\pm$.014}\,/\,0.829{\scriptsize$\pm$.007} & 0.8475 \\
+    384\,px, without 128 flagged images      & 0.846{\scriptsize$\pm$.021}\,/\,0.843{\scriptsize$\pm$.023} & 0.8528 \\
+\end{results}
 
-\guide{At the end of the log, briefly compare the experiments: which
-changes helped, whether offline and leaderboard scores agreed, and what
-limitations remain. If relevant, mention promising changes not tested.}
+% ---------------------------------------------------------
+\subsection{E05: The disturbed class}
+\label{exp:e05}
+% ---------------------------------------------------------
+Half of the errors of V4 and E15 fall in classes 0, 6 and 7 (E16), and all our
+models reach an F1 of only about 0.55 on \emph{disturbed}, although its
+probability ranks it well (AUC 0.93). Per class decision biases tuned with
+nested cross validation lower the score, both in E16 and on E17, and so does a
+binary EfficientNetV2-S specialist for \emph{disturbed}. An EM correction of the
+class priors~\cite{saerens2002adjusting} changes only 146 test predictions,
+because the test class shares match the OOF ones. Images labelled \emph{loose
+spiral} and predicted \emph{disturbed} mostly show tidal tails, while the
+reverse mistakes look like ordinary spirals, so the labels are noisy in both
+directions.
+
+\begin{results}
+    E17                                      & 0.866{\scriptsize$\pm$.019}\,/\,0.861{\scriptsize$\pm$.015} & 0.8731 \\
+    with the binary specialist               & 0.863{\scriptsize$\pm$.020}\,/\,0.861{\scriptsize$\pm$.015} & --     \\
+    with per class biases                    & 0.862{\scriptsize$\pm$.014}\,/\,0.857{\scriptsize$\pm$.012} & --     \\
+    with EM prior correction                 & --              & 0.8733 \\
+\end{results}
+
+% ---------------------------------------------------------
+\subsection{E06: Repeated splits, models trained on all data, final blend}
+\label{exp:e06}
+% ---------------------------------------------------------
+V4 scores about 0.008 less on two new random splits, so split~0 is slightly
+lucky, but a pixel check finds no copies of a galaxy across folds (E22).
+Averaging each model over the three splits (E23, E25) and adding copies trained
+on all images (E24) gives small gains in the same direction offline and on
+public. Replacing the V4 models of split~0 with a ConvNeXt
+V2-Tiny~\cite{woo2023convnextv2}, weaker alone, gives our best public score (C3)
+with the same OOF. Further CNN variants (E29) stay at 0.876, so the CNN half is
+saturated.
+
+\begin{results}
+    E23, V4 averaged over three splits       & 0.8666\,/\,0.8622 & 0.8746 \\
+    E24, with models trained on all data     & --                & 0.8754 \\
+    E25, D also averaged over three splits   & 0.8669\,/\,0.8633 & 0.8759 \\
+    C3, ConvNeXt V2-Tiny for V4 on split 0   & 0.8668\,/\,0.8640 & 0.8772 \\
+\end{results}
+
+% ---------------------------------------------------------
+\subsection{E07: Pseudo labels on the test images}
+\label{exp:e07}
+% ---------------------------------------------------------
+The organisers allowed the use of test images without hand labelling. For each
+fold, the V4 and D models that never saw it label the test set, and the 3,000
+most confident predictions (probability at least 0.6, at the training class
+shares) join the training data of that fold~\cite{lee2013pseudo}, so the OOF
+score stays honest. D gains about 0.009 on two splits (E26, E31), but in the
+blend the gain vanishes, because the teacher contains the CNN half. Soft labels
+on all test images (E32) improve ConvNeXt alone by 0.010 and again tie with C3.
+% TODO Elia: check E31/E32 wording.
+
+\begin{results}
+    E26, D with pseudo labels, split 1 (D 0.857\,/\,0.856) & 0.865\,/\,0.864 & -- \\
+    E31, D with pseudo labels, split 2 (D 0.854\,/\,0.855) & 0.864\,/\,0.863 & -- \\
+    G2, C3 with the pseudo labelled D        & 0.8669\,/\,0.8626 & 0.8762 \\
+    E32, ConvNeXt-Tiny, soft labels, split 1 (V4 0.850\,/\,0.846) & 0.861\,/\,0.855 & -- \\
+\end{results}
+
+% ---------------------------------------------------------
+\subsection{E08: Changes that did not hold on a second split}
+\label{exp:e08}
+% ---------------------------------------------------------
+An arcsinh brightness stretch with an EMA of the weights for D (E28a) and D at
+364\,px (E33) both gain at least 0.005 on split~0, and both gains vanish on
+split~1 (E30a, E34). A single split can thus show a spurious gain of about
+0.006, so a change must hold on two splits before it enters the blend.
+
+\begin{results}
+    D, split 0                               & 0.855\,/\,0.851 & --     \\
+    D, split 1                               & 0.857\,/\,0.856 & --     \\
+    arcsinh and EMA, split 0 (E28a)          & 0.860\,/\,0.855 & --     \\
+    arcsinh and EMA, split 1 (E30a)          & 0.852\,/\,0.854 & --     \\
+    364\,px, split 0 (E33)                   & 0.861{\scriptsize$\pm$.016}\,/\,0.859{\scriptsize$\pm$.013} & -- \\
+    364\,px, split 1 (E34)                   & 0.857{\scriptsize$\pm$.015}\,/\,0.856{\scriptsize$\pm$.018} & -- \\
+\end{results}
+
+Only removing the label swapped copies, augmentation that imitates the test and
+averaging different models over splits moved the score. Since E17 single model
+changes stalled around 0.855 OOF, including a 3.5 times larger DINOv2 ViT-L/14
+(E20, 0.853\,/\,0.852) and training without 141 doubtful labels (E21, $+0.001$).
+Training the 256\,px reference on 25, 50, 75 and 100\% of each fold gives 0.796,
+0.830, 0.850 and 0.852, so more images of the same kind add little and the
+ambiguous \emph{disturbed} and spiral labels are the limit. Offline and public
+agreed in direction, but public differences below 0.001 are noise (nine C3
+variants scored 0.8746 to 0.8769).
+% TODO Elia: data size figure (optional, only if it fits).
 
 \mainbodyend % Marks the end of the page-limited main body. Do not remove.
 
