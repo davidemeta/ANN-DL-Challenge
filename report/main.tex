@@ -1,0 +1,146 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{an2dl}
+
+% Team data: 4 members.
+\teamname{Team Name}
+\member{Name1 Surname1}{Student ID 1}{kaggle1}
+\member{Name2 Surname2}{Student ID 2}{kaggle2}
+\member{Name3 Surname3}{Student ID 3}{kaggle3}
+\member{Name4 Surname4}{Student ID 4}{kaggle4}
+% \member{Name5 Surname5}{Student ID 5}{kaggle5}
+
+\begin{document}
+
+\maketitle
+\showrules % Read and understand the rules, then remove this command
+           % to use the full three-page allowance.
+
+% =========================================================
+\section{Dataset Description}
+\label{sec:dataset}
+% =========================================================
+
+\guide{Describe the dataset in no more than five lines of text in the
+compiled report. Include only the essential information: task, dataset
+size, classes/targets, and any relevant class imbalance or other key
+characteristics.}
+
+% =========================================================
+\section{Pre-processing}
+\label{sec:preprocessing}
+% =========================================================
+
+\guide{Briefly describe any data cleaning and pre-processing steps shared
+by the experiments (e.g., removing invalid samples, resizing,
+normalization). This section is optional: if no pre-processing is needed,
+it may be omitted. Report experiment-specific changes in
+Section~\ref{sec:log}.}
+
+% =========================================================
+\section{Experiments Log}
+\label{sec:log}
+% =========================================================
+
+\guide{Briefly introduce the final submission, the evaluation protocol,
+and the training choices shared by all experiments.}
+
+% Optional: delete this table if you describe the setup in prose.
+\begin{center}
+\small\color{gray}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+    \toprule
+    \textbf{Item} & \textbf{Setting} \\
+    \midrule
+    Data split        & \guide{e.g., stratified 80/20 hold-out; 5-fold cross-validation} \\
+    Metric            & \guide{e.g., macro F1, higher is better} \\
+    Repetitions       & \guide{e.g., mean and standard deviation over 3 seeds} \\
+    Training defaults & \guide{e.g., AdamW, learning rate $10^{-3}$ with cosine decay, early stopping on validation F1} \\
+    Compute           & \guide{e.g., one T4 GPU, about 1 hour per run} \\
+    \bottomrule
+\end{tabularx}
+\end{center}
+
+% ---------------------------------------------------------
+\subsection{E01: Baseline}
+\label{exp:e01}
+% ---------------------------------------------------------
+\guide{Then, for each
+experiment, explain why you ran it, what changed relative to an earlier
+experiment, and what you observed. Write ``--'' in results tables for
+values not computed or not submitted.}
+
+\guide{Example: ``We start from a [TODO: architecture] trained with the
+shared settings stated above to obtain a reference score. Training
+accuracy exceeds validation accuracy by [TODO] points, which suggests
+overfitting.'' Cite non-standard components~\cite{lecun2015deep}.}
+
+\begin{results}
+    Baseline CNN & 0.000 $\pm$ 0.000 & 0.000 \\
+\end{results}
+
+% ---------------------------------------------------------
+\subsection{E02: Short Descriptive Title}
+\label{exp:e02}
+% ---------------------------------------------------------
+
+\guide{Example: ``To reduce the overfitting of E01, we add crops and
+flips, then color jitter. Only the second variant also improves the
+public leaderboard, so we keep it.'' One table row per variant.}
+
+\begin{results}
+    \guide{E01 + crops + flips}          & 0.000 $\pm$ 0.000 & --    \\
+    \guide{E01 + crops + flips + jitter} & 0.000 $\pm$ 0.000 & 0.000 \\
+\end{results}
+
+% ---------------------------------------------------------
+\subsection{E03: Short Descriptive Title}
+\label{exp:e03}
+% ---------------------------------------------------------
+
+\guide{\dots}
+
+\begin{results}
+    \guide{\dots} & 0.000 $\pm$ 0.000 & 0.000 \\
+\end{results}
+
+% Copy the E03 block for each further experiment (E04, E05, ...).
+
+\guide{At the end of the log, briefly compare the experiments: which
+changes helped, whether offline and leaderboard scores agreed, and what
+limitations remain. If relevant, mention promising changes not tested.}
+
+\mainbodyend % Marks the end of the page-limited main body. Do not remove.
+
+% =========================================================
+\bibliographystyle{abbrv}
+\bibliography{references}
+
+% =========================================================
+% APPENDIX (not counted in the page limit)
+% =========================================================
+\clearpage
+\appendix
+
+\section{Team Contributions (mandatory)}
+\guide{One line per member, listing experiments and other
+activities. Example:}
+
+\guide{\textbf{Name1 Surname1}: data analysis, pre-processing study, E01.\\
+\textbf{Name2 Surname2}: validation protocol, E02, final ensemble.\\
+\textbf{Name3 Surname3}: augmentation study, E03, report writing.\\
+\textbf{Name4 Surname4}: hyperparameter tuning, E04, final report revision.}
+
+\section{Use of AI and External Tools (mandatory)}
+\guide{List every AI model or tool used, with its exact name and version,
+and what it was used for, or write ``None''. Example: ``We used Claude
+Opus 5.5 to debug the data loader and to edit the language of Sections 1
+and 3, and GitHub Copilot for code completion in the training scripts.''}
+
+\section{Additional Material (optional)}
+\guide{Optional supporting material, e.g., learning curves, confusion
+matrices, per-class results, or hyperparameter tables. Teachers may
+ignore this section, so the main body must be self-contained: do not
+move results or explanations needed to follow
+Sections~\ref{sec:dataset}--\ref{sec:log} here.}
+
+\end{document}

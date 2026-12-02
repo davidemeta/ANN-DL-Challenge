@@ -167,7 +167,7 @@ Logs in `results/experiments_log.csv` / `results/run3_comparison.csv`; full outp
 | candidate | OOF F1 clean | OOF F1 shifted | mean | vs v0 |
 |---|---|---|---|---|
 | `v0_320` (control) | 0.8365 | 0.8381 | 0.8373 | - |
-| `v1_320_clean` | 0.8389 | 0.8375 | 0.8382 | +0.001 |
+| `v1_320_clean` | 0.8389 | 0.8375 | 0.8382 | +0.001 (public 0.8498, submitted 2026-12-02) |
 | **`v2_384_clean`** | **0.8458** | **0.8434** | **0.8446** | **+0.007** -> `submissions/submission_run3.csv` |
 | average of the three | 0.8458 | 0.8455 | 0.8457 | +0.008 |
 
@@ -262,9 +262,25 @@ Run 5 tests the two fixes separately on all 5 folds, against the run 3 recipe at
 - `v2_llrd`: layer-wise LR decay (head 1e-3, decay 0.8 per depth, stem 6.3e-5);
 - `v3_lowreg_llrd`: both together.
 
+### Run 5 results (2026-11-30, RTX 5070 Ti, 118 min)
+
+Logs in `results/run5_comparison.csv`, `results/run5_config.json`, `results/run5_experiments_log.csv`;
+outputs in `outputs/B_effnetv2s_run5/` (not committed). All 2,995 clean images (no label cleaning),
+384 px, 20 epochs, same seed for every variant.
+
+| candidate | OOF F1 clean | OOF F1 shifted | mean | vs v0 (clean / shifted) |
+|---|---|---|---|---|
+| `v0_384` (run 3 recipe, control) | 0.8376 | 0.8369 | 0.8373 | - |
+| `v1_lowreg` | 0.8330 | 0.8339 | 0.8335 | -0.0046 / -0.0030 |
+| `v2_llrd` | 0.8284 | 0.8295 | 0.8290 | -0.0092 / -0.0074 |
+| `v3_lowreg_llrd` | 0.8307 | 0.8305 | 0.8306 | -0.0069 / -0.0064 |
+| average of the four | 0.8368 | 0.8396 | 0.8382 | -0.0008 / +0.0027 |
+
 **Result.** Both changes lower the OOF weighted F1 compared with the run 3 recipe, alone and
-together, so neither is kept. Run 3 `v2_384_clean` (0.8458 / 0.8434, public 0.8528) stays the best
-family B model.
+together (LLRD the most, -0.008 on the mean), so neither is kept. The control `v0_384` (0.8376 / 0.8369)
+is below run 3 `v2_384_clean` (0.8458 / 0.8434) although run 3 showed label cleaning has no effect:
+same recipe, different run, so a gap of this size is within run-to-run variation at 384 px.
+Run 3 `v2_384_clean` (0.8458 / 0.8434, public 0.8528) stays the best family B model.
 
 **Decision: family B stops here.** Five runs took the model from 0.827 to 0.8458 OOF (the gain comes
 from 20 epochs and 384 px); label cleaning, MixUp, a disturbed specialist and the recipe changes of

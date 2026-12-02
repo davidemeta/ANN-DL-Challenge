@@ -1,0 +1,76 @@
+% =========================================================
+% Davide Meta, proposed subsections for main.tex (Section 3, Experiments Log).
+% Uses only the template's commands (\subsection, results). Renumber EXX to the
+% team's chronological order when merging. Offline = OOF weighted F1, clean / shifted.
+% +- = std of the weighted F1 over the 5 validation folds (report/contributions/fold_std.csv).
+% =========================================================
+
+% ---------------------------------------------------------
+\subsection{EXX: EfficientNetV2-S, a third family for the ensemble}
+\label{exp:effnet}
+% ---------------------------------------------------------
+To add errors that differ from those of our ConvNeXt and DINOv2 models, we fine
+tune an EfficientNetV2-S pretrained on ImageNet-21k. The augmentations are
+added one at a time on fold~0, each aimed at a shift we measured on the test
+set. Hue rotation helps a little and Gaussian blur gains $0.040$ on the shifted
+validation. Raising the input from 256 to 384\,px (upsampled) is the only other
+change that helps, while dropping 128 images that confident learning flags as
+mislabelled and MixUp do not. The remaining effects are about $0.005$, smaller
+than the noise of a single fold, so the last variants are compared on all five
+folds with the same seeds. Weaker regularisation ($-0.004$), layer wise learning
+rate decay ($-0.008$) and 512\,px inputs all score lower. The family remains the
+weakest of the team and adds only $0.0025$ to the blend, which is within noise,
+so it is not part of the final submission.
+
+\begin{results}
+    256\,px, rotation, flips, hue and blur, 30 epochs & 0.827{\scriptsize$\pm$.014}\,/\,0.829{\scriptsize$\pm$.007} & 0.8475 \\
+    320\,px, 20 epochs                                & 0.840{\scriptsize$\pm$.010}\,/\,0.837{\scriptsize$\pm$.013} & 0.8489 \\
+    320\,px, without the 128 flagged images           & 0.839{\scriptsize$\pm$.014}\,/\,0.838{\scriptsize$\pm$.012} & 0.8498 \\
+    384\,px, without the 128 flagged images           & 0.846{\scriptsize$\pm$.021}\,/\,0.843{\scriptsize$\pm$.023} & 0.8528 \\
+\end{results}
+
+% ---------------------------------------------------------
+\subsection{EXX: The disturbed class}
+\label{exp:disturbed}
+% ---------------------------------------------------------
+All our models, ConvNeXt, DINOv2 and EfficientNetV2-S alike, reach an F1 of
+only about $0.55$ on \emph{disturbed}, while no other class falls below $0.74$.
+The class is not predicted at random (the AUC of its probability is $0.93$ on
+the team blend), and shifting its decision threshold never raises the weighted
+F1. We therefore tried to rank it better. A binary EfficientNetV2-S trained on
+\emph{disturbed} against the five classes it is confused with, added to the team
+blend through nested cross validation, lowers the score, because with about 145
+positive images per fold it ranks the class worse than the ten class models do.
+Larger inputs (512\,px) and an asinh stretch that lifts faint tidal features
+lower the AUC as well, and per class decision biases overfit. The errors
+explain this ceiling. Images labelled \emph{loose spiral} and predicted
+\emph{disturbed} mostly show tidal tails, while images labelled \emph{disturbed}
+and predicted \emph{loose spiral} mostly look like ordinary spirals, so the
+labels, which come from volunteer votes, are noisy in both directions.
+
+\begin{results}
+    Team blend (ConvNeXt V4, E15, DINOv2 D)     & 0.866{\scriptsize$\pm$.019}\,/\,0.861{\scriptsize$\pm$.015} & 0.8731 \\
+    Team blend with the binary specialist        & 0.863{\scriptsize$\pm$.020}\,/\,0.861{\scriptsize$\pm$.015} & --     \\
+    Team blend with per class biases             & 0.862{\scriptsize$\pm$.014}\,/\,0.857{\scriptsize$\pm$.012} & --     \\
+\end{results}
+
+% ---------------------------------------------------------
+\subsection{EXX: DINOv2 at higher resolution and lower regularisation}
+\label{exp:r364}
+% ---------------------------------------------------------
+Model D trains at 252\,px although DINOv2 is pretrained up to 518\,px, and
+resolution was the one change that helped EfficientNetV2-S. We retrain D on the
+same folds with one change at a time, either 364\,px inputs ($26\times26$
+patches) or no label smoothing and a drop path rate of 0.05. Both variants beat
+D on both validations, and 364\,px also clears our noise margin of $0.005$
+(positive in 93\% and 97\% of paired bootstrap resamples). The $\pm$ values are
+standard deviations over the five folds and are larger than the paired
+differences we compare. A similar gain of another D variant disappeared on a
+second split, so we repeat both variants on split~1 before blending. % TODO: E34 result and blend.
+
+\begin{results}
+    D (DINOv2 ViT-B/14, 252\,px)                 & 0.855\,/\,0.851 & -- \\
+    D at 364\,px                                 & 0.861{\scriptsize$\pm$.016}\,/\,0.859{\scriptsize$\pm$.013} & -- \\
+    D without label smoothing, drop path 0.05    & 0.858{\scriptsize$\pm$.011}\,/\,0.856{\scriptsize$\pm$.009} & -- \\
+    D at 364\,px on split 1                      & -- & -- \\
+\end{results}

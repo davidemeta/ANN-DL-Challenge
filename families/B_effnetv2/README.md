@@ -18,7 +18,7 @@ Differences below ~0.005 are noise (0.005 margin rule, `DECISIONS.md`).
 | 2 | 11-28, RTX 5070 Ti, 39 min | 20 epochs, 320 px; label cleaning and MixUp on fold 0 | **0.840 / 0.8365** | 320 px kept; cleaning and MixUp rejected | 6 |
 | 3 | 11-28, T4, 253 min | 320 / 320 without noisy labels / 384 without noisy labels, 5 folds | **0.8458 / 0.8434**, public **0.8528** | 384 px kept (+0.007); label cleaning gives nothing | 7 |
 | 4 | 11-30, T4, 79 min | binary *disturbed* specialist, combined with the team OOF (nested CV) | team 0.8657 / 0.8611 -> 0.8634 / 0.8607 (**-0.0014**) | rejected | 8 |
-| 5 | 11-30 | reduced regularisation and layer-wise LR decay, separate variants, 5 folds | both below the run 3 recipe | rejected; family closed | 9 |
+| 5 | 11-30, RTX 5070 Ti, 118 min | reduced regularisation and layer-wise LR decay, separate variants, 5 folds | control 0.8376 / 0.8369; lowreg -0.004, LLRD -0.008, both -0.007 | rejected; family closed | 9 |
 | 6 | 12-01, T4, 151 min | 512 px and asinh contrast stretch, folds 0-1, judged on the AUC of *disturbed* | AUC of disturbed -0.001 to -0.012, no gain | rejected; *disturbed* closed | 10 |
 
 Analyses on the OOF predictions, no training (`analysis/`; details in `DECISIONS.md` section 8 and
@@ -32,9 +32,6 @@ Analyses on the OOF predictions, no training (`analysis/`; details in `DECISIONS
 | contour and arm measures + stacker | +0.0011 on family B, -0.0001 on the team blend |
 | frozen-feature local specialists (disturbed vs loose) | at most +0.0007 on B, -0.0017 on the team |
 | family B in the team blend | about +0.0025, not significant |
-
-**Missing for the report:** the run 5 per-variant numbers (`comparison.csv` of the run 5 output) are
-not in the repository yet; copy them to `results/run5_comparison.csv` and into `DECISIONS.md` section 9.
 
 ## Folder layout
 
@@ -56,6 +53,7 @@ not in the repository yet; copy them to `results/run5_comparison.csv` and into `
 | `results/run1_label_noise.csv` | the 128 training images confidently contradicted by the run 1 OOF models |
 | `results/run3_comparison.csv` | run 3 OOF comparison of the three variants and their average |
 | `results/run4_specialist.json` | run 4 recipe and per-fold AUC of the specialist |
+| `results/run5_comparison.csv`, `results/run5_config.json`, `results/run5_experiments_log.csv` | run 5 OOF comparison of the four variants, their recipes, per-fold log |
 | `results/run6_comparison.csv` | run 6 comparison (weighted F1, disturbed precision / recall / F1, AUC) |
 | `results/analysis_disturbed_structure_metrics.csv`, `results/analysis_disturbed_patch_metrics.csv` | results of the two OOF analyses (gain and 90% bootstrap interval) |
 | `submissions/submission_run3.csv` | **family B submission**: run 3 `v2_384_clean`, OOF 0.8458 / 0.8434, public 0.8528 |
