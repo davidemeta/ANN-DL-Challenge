@@ -97,7 +97,7 @@ ImageNet-22k~\cite{liu2022convnet}, with augmentation that imitates the test,
 five folds and TTA, gives public 0.8654. On the shared split this recipe (V4)
 beats a ConvNeXt-Tiny with only flips and rotations twice as much on the shifted
 view as on the clean one. With EfficientNetV2-S it is worse on every fold, so V4
-becomes the team reference.
+becomes the reference.
 
 \begin{results}
     ConvNeXt-Tiny, flips and rotations       & 0.844\,/\,0.820 & 0.8323 \\
@@ -132,7 +132,7 @@ EfficientNetV2-S~\cite{tan2021efficientnetv2} with its own recipe, choosing each
 augmentation on fold~0 against a distortion measured on the test. Blur gains
 0.040 on the shifted view and 384\,px inputs help, while weaker regularisation,
 layer wise learning rate decay and 512\,px inputs score lower on all folds. The
-family stays the weakest and gets weight zero in the team blends (E27).
+family stays the weakest and gets weight zero in the blends (E27).
 
 \begin{results}
     256\,px, rotation, flips, hue and blur   & 0.827{\scriptsize$\pm$.014}\,/\,0.829{\scriptsize$\pm$.007} & 0.8475 \\
@@ -171,8 +171,7 @@ Averaging each model over the three splits (E23, E25) and adding copies trained
 on all images (E24) gives small gains in the same direction offline and on
 public. Replacing the V4 models of split~0 with a ConvNeXt
 V2-Tiny~\cite{woo2023convnextv2}, weaker alone, gives our best public score (C3)
-with the same OOF. Further CNN variants (E29) stay at 0.876, so the CNN half is
-saturated.
+with the same OOF. Further CNN variants (E29) stay at 0.876.
 
 \begin{results}
     E23, V4 averaged over three splits       & 0.8666\,/\,0.8622 & 0.8746 \\
@@ -202,13 +201,16 @@ on all test images (E32) improve ConvNeXt alone by 0.010 and again tie with C3.
 \end{results}
 
 % ---------------------------------------------------------
-\subsection{E08: Changes that did not hold on a second split}
+\subsection{E08: Late recipe changes checked on a second split}
 \label{exp:e08}
 % ---------------------------------------------------------
 An arcsinh brightness stretch with an EMA of the weights for D (E28a) and D at
 364\,px (E33) both gain at least 0.005 on split~0, and both gains vanish on
 split~1 (E30a, E34). A single split can thus show a spurious gain of about
-0.006, so a change must hold on two splits before it enters the blend.
+0.006, so a change must hold on two splits before it enters the blend. An
+augmentation fitted to measured test statistics, mostly extra blur, gains
+0.006\,/\,0.004 over V4 for ConvNeXt on split~1 (E36), within that margin.
+% TODO Sajad: E36 blend check (E36-CPU) result.
 
 \begin{results}
     D, split 0                               & 0.855\,/\,0.851 & --     \\
@@ -217,6 +219,7 @@ split~1 (E30a, E34). A single split can thus show a spurious gain of about
     arcsinh and EMA, split 1 (E30a)          & 0.852\,/\,0.854 & --     \\
     364\,px, split 0 (E33)                   & 0.861{\scriptsize$\pm$.016}\,/\,0.859{\scriptsize$\pm$.013} & -- \\
     364\,px, split 1 (E34)                   & 0.857{\scriptsize$\pm$.015}\,/\,0.856{\scriptsize$\pm$.018} & -- \\
+    ConvNeXt, test statistics augmentation, split 1 (E36) & 0.857{\scriptsize$\pm$.021}\,/\,0.849{\scriptsize$\pm$.022} & -- \\
 \end{results}
 
 Only removing the label swapped copies, augmentation that imitates the test and
