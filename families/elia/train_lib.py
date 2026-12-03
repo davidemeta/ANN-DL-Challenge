@@ -67,6 +67,8 @@ def baseline_config(**overrides):
         # --- learning curve (notebook 19): train on a stratified fraction of every training fold ---
         train_frac=1.0,                               # 1.0 = all training images (older runs unchanged)
         eval_every=1,                                 # validate every n epochs (and always at the last one)
+        # --- notebook 21: keep only the central square of the image (the label is the central galaxy) ---
+        center_crop=None,                             # side in px of the central crop; None = whole image
     )
     cfg.update(overrides)
     return cfg
@@ -157,16 +159,25 @@ STD = torch.tensor([0.229, 0.224, 0.225], device=DEVICE).view(1, 3, 1, 1)
 
 
 def resize(x, img_size):
-    """Bilinear resize of a (B, 3, H, W) batch to img_size x img_size (no-op if already that size)."""
-    if x.shape[-1] == img_size:
+    """Bilinear resize of a (B, 3, H, W) batch to img_size x img_size (no-op if None or already that size)."""
+    if img_size is None or x.shape[-1] == img_size:
         return x
     return F.interpolate(x, size=img_size, mode="bilinear", antialias=True, align_corners=False)
 
 
-def to_float(x_uint8, img_size):
-    """(B, H, W, 3) uint8 -> (B, 3, H, W) float in [0, 1] on the device, resized if needed."""
+def center_crop(x, size):
+    """Central size x size square of a (B, 3, H, W) batch (no-op if size is None or not smaller)."""
+    H, W = x.shape[-2:]
+    if not size or size >= min(H, W):
+        return x
+    top, left = (H - size) // 2, (W - size) // 2
+    return x[..., top:top + size, left:left + size]
+
+
+def to_float(x_uint8, img_size, crop=None):
+    """(B, H, W, 3) uint8 -> (B, 3, H, W) float in [0, 1] on the device, centre-cropped and resized if needed."""
     x = torch.as_tensor(x_uint8, device=DEVICE).permute(0, 3, 1, 2).float() / 255.0
-    return resize(x, img_size)
+    return resize(center_crop(x, crop), img_size)
 
 
 def normalize(x):
@@ -354,7 +365,7 @@ def predict_proba(model, X, cfg, tta=True, batch_size=128):
     model.eval()
     out = []
     for i in range(0, len(X), batch_size):
-        x = normalize(to_float(X[i:i + batch_size], cfg["img_size"]))
+        x = normalize(to_float(X[i:i + batch_size], cfg["img_size"], cfg.get("center_crop")))
         views = range(8) if tta else [0]
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=USE_AMP):
             p = sum(F.softmax(model(dihedral(x, k)).float(), dim=1) for k in views) / len(views)
@@ -439,8 +450,9 @@ def fit_model(cfg, data, tr_idx, va_idx=None, w_tr=None, tag="", verbose=True):
         for i in range(0, len(perm), cfg["batch_size"]):
             b = perm[i:i + cfg["batch_size"]]
             # augment at the native 256 px (so blur sigma, noise grain, line widths mean the same thing at
-            # every input size, and match the test images, which are altered at 256 px), then resize
-            x = to_float(X[b], X.shape[1])
+            # every input size, and match the test images, which are altered at 256 px), then resize;
+            # a centre crop (notebook 21) keeps the native pixel scale, so the same holds after cropping
+            x = to_float(X[b], None, cfg.get("center_crop"))
             x = resize(augment(random_dihedral(x), cfg), cfg["img_size"])
             target = torch.as_tensor(y[b], device=DEVICE)
             with torch.autocast("cuda", dtype=torch.bfloat16, enabled=USE_AMP):
