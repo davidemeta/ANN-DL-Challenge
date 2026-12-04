@@ -69,6 +69,13 @@ def baseline_config(**overrides):
         eval_every=1,                                 # validate every n epochs (and always at the last one)
         # --- notebook 21: keep only the central square of the image (the label is the central galaxy) ---
         center_crop=None,                             # side in px of the central crop; None = whole image
+        # --- notebook 22: other model families (ViT / EVA-02) and pseudo-labels (all off by default) ---
+        model_kwargs=None,                            # extra arguments for timm.create_model, e.g. {"img_size": 336}
+        model_norm=False,                             # normalise with the model's own mean/std (e.g. CLIP) instead of ImageNet
+        layer_decay=None,                             # layer-wise lr decay (ViTs): lr x decay^(depth from the top)
+        grad_ckpt=False,                              # gradient checkpointing (less memory, ~30% slower)
+        pseudo=None,                                  # .npz with test "ids" and soft "probs" (teacher) to add to training
+        pseudo_batch=0,                               # pseudo-labelled test images added to every training batch
     )
     cfg.update(overrides)
     return cfg
@@ -180,8 +187,12 @@ def to_float(x_uint8, img_size, crop=None):
     return resize(center_crop(x, crop), img_size)
 
 
-def normalize(x):
-    return (x - MEAN) / STD
+def normalize(x, model=None):
+    """ImageNet mean/std, or the model's own (attribute _norm, set by make_model when cfg["model_norm"])."""
+    norm = getattr(model, "_norm", None)
+    if norm is None:
+        return (x - MEAN) / STD
+    return (x - norm[0]) / norm[1]
 
 
 def dihedral(x, k):
@@ -355,8 +366,28 @@ def class_weights(y_train, power):
 # Model, prediction, schedule                                                  #
 # ============================================================================ #
 def make_model(cfg):
-    return timm.create_model(cfg["model"], pretrained=True, num_classes=C.N_CLASSES,
-                             drop_path_rate=cfg["drop_path"]).to(DEVICE)
+    model = timm.create_model(cfg["model"], pretrained=True, num_classes=C.N_CLASSES,
+                              drop_path_rate=cfg["drop_path"], **(cfg.get("model_kwargs") or {})).to(DEVICE)
+    if cfg.get("grad_ckpt"):
+        model.set_grad_checkpointing(True)
+    if cfg.get("model_norm"):
+        pc = model.pretrained_cfg
+        model._norm = (torch.tensor(pc["mean"], device=DEVICE).view(1, 3, 1, 1),
+                       torch.tensor(pc["std"], device=DEVICE).view(1, 3, 1, 1))
+    return model
+
+
+def make_optimizer(model, cfg):
+    """AdamW (timm); with cfg["layer_decay"], one parameter group per depth with its lr already scaled.
+
+    timm only stores the layer-decay factor as "lr_scale" and applies it in its own schedulers; our scheduler is a
+    torch LambdaLR, which ignores "lr_scale", so the factor is applied to the base lr of every group here.
+    """
+    opt = timm.optim.create_optimizer_v2(model, "adamw", lr=cfg["lr"], weight_decay=cfg["weight_decay"],
+                                         layer_decay=cfg.get("layer_decay"))
+    for g in opt.param_groups:
+        g["lr"] = g["lr"] * g.pop("lr_scale", 1.0)
+    return opt
 
 
 @torch.no_grad()
@@ -365,7 +396,7 @@ def predict_proba(model, X, cfg, tta=True, batch_size=128):
     model.eval()
     out = []
     for i in range(0, len(X), batch_size):
-        x = normalize(to_float(X[i:i + batch_size], cfg["img_size"], cfg.get("center_crop")))
+        x = normalize(to_float(X[i:i + batch_size], cfg["img_size"], cfg.get("center_crop")), model)
         views = range(8) if tta else [0]
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=USE_AMP):
             p = sum(F.softmax(model(dihedral(x, k)).float(), dim=1) for k in views) / len(views)
@@ -435,12 +466,22 @@ def fit_model(cfg, data, tr_idx, va_idx=None, w_tr=None, tag="", verbose=True):
             w_tr = None
     w_of = None if w_tr is None else dict(zip(tr_idx.tolist(), w_tr.tolist()))
     model = make_model(cfg)
-    optimizer = timm.optim.create_optimizer_v2(model, "adamw", lr=cfg["lr"], weight_decay=cfg["weight_decay"])
+    optimizer = make_optimizer(model, cfg)
     scheduler = make_scheduler(optimizer, cfg, math.ceil(len(tr_idx) / cfg["batch_size"]))
     power = cfg.get("class_weight_power", 0.0)
     criterion = nn.CrossEntropyLoss(weight=class_weights(y[tr_idx], power) if power > 0 else None,
                                     label_smoothing=cfg["label_smoothing"],
                                     reduction="none" if w_of else "mean")
+
+    # pseudo-labels (notebook 22): soft targets for every image; the labelled ones get the smoothed one-hot label,
+    # the test images the teacher's probabilities. Same number of steps as without pseudo-labels: every batch
+    # gets cfg["pseudo_batch"] extra test images, drawn in a random order that restarts when exhausted.
+    pl = load_pseudo(cfg, data)
+    if pl is not None:
+        assert power == 0 and w_of is None, "pseudo-labels: class weights / flags not supported"
+        eps = cfg["label_smoothing"]
+        X_pl, T_pl = pl
+        pl_order, pl_pos = np.random.permutation(len(X_pl)), 0
 
     history = []
     for epoch in range(cfg["epochs"]):
@@ -455,8 +496,20 @@ def fit_model(cfg, data, tr_idx, va_idx=None, w_tr=None, tag="", verbose=True):
             x = to_float(X[b], None, cfg.get("center_crop"))
             x = resize(augment(random_dihedral(x), cfg), cfg["img_size"])
             target = torch.as_tensor(y[b], device=DEVICE)
-            with torch.autocast("cuda", dtype=torch.bfloat16, enabled=USE_AMP):
-                loss = criterion(model(normalize(x)), target)
+            if pl is not None:
+                if pl_pos + cfg["pseudo_batch"] > len(pl_order):
+                    pl_order, pl_pos = np.random.permutation(len(X_pl)), 0
+                j = np.sort(pl_order[pl_pos:pl_pos + cfg["pseudo_batch"]]); pl_pos += cfg["pseudo_batch"]
+                xp = to_float(X_pl[j], None, cfg.get("center_crop"))
+                xp = resize(augment(random_dihedral(xp), cfg), cfg["img_size"])
+                soft = torch.cat([F.one_hot(target, C.N_CLASSES).float() * (1 - eps) + eps / C.N_CLASSES,
+                                  torch.as_tensor(T_pl[j], device=DEVICE, dtype=torch.float32)])
+                with torch.autocast("cuda", dtype=torch.bfloat16, enabled=USE_AMP):
+                    logits = model(normalize(torch.cat([x, xp]), model))
+                loss = -(soft * F.log_softmax(logits.float(), dim=1)).sum(1).mean()
+            else:
+                with torch.autocast("cuda", dtype=torch.bfloat16, enabled=USE_AMP):
+                    loss = criterion(model(normalize(x, model)), target)
             if w_of:                           # weighted mean over the batch
                 wb = torch.tensor([w_of[j] for j in b.tolist()], device=DEVICE, dtype=torch.float32)
                 loss = (loss.float() * wb).sum() / wb.sum()
@@ -481,6 +534,48 @@ def fit_model(cfg, data, tr_idx, va_idx=None, w_tr=None, tag="", verbose=True):
                 msg += f" | F1 clean {h['f1_clean']:.3f} | F1 shifted {h['f1_shifted']:.3f}"
             print(msg + f" | {h['seconds']:.0f}s")
     return model, pd.DataFrame(history)
+
+
+def load_pseudo(cfg, data):
+    """(uint8 test images, soft targets) of cfg["pseudo"] (.npz with "ids" and "probs"), or None."""
+    if not cfg.get("pseudo") or cfg.get("pseudo_batch", 0) <= 0:
+        return None
+    z = np.load(cfg["pseudo"], allow_pickle=False)
+    pos = pd.Series(np.arange(len(data["test_ids"])), index=pd.Index(data["test_ids"]).astype(str))
+    idx = pos.reindex(z["ids"].astype(str)).dropna().astype(int).to_numpy()
+    assert len(idx) == len(z["ids"]), "pseudo-label ids not found among the test images"
+    probs = z["probs"].astype(np.float32)
+    return load_test(data)[idx], probs / probs.sum(1, keepdims=True)
+
+
+def probe(cfg, data, steps=4):
+    """Peak GPU memory (GB) and seconds per training step / per predicted image for cfg (a few real steps).
+
+    Used before a long run to choose the batch / gradient checkpointing and to estimate the duration.
+    """
+    seed_everything(cfg["seed"])
+    if DEVICE == "cuda":
+        torch.cuda.empty_cache(); torch.cuda.reset_peak_memory_stats()
+    tr_idx = np.arange(min(len(data["y"]), cfg["batch_size"] * steps))
+    c = {**cfg, "epochs": 1, "warmup_epochs": 1}
+    try:
+        model, hist = fit_model(c, data, tr_idx, verbose=False)   # epoch time: excludes model download/creation
+        sec_step = float(hist.seconds.iloc[0]) / math.ceil(len(tr_idx) / cfg["batch_size"])
+        n = min(len(data["y"]), 256)
+        predict_proba(model, data["X_clean"][:32], cfg, tta=True)                 # warm-up
+        t0 = time.time()
+        predict_proba(model, data["X_clean"][:n], cfg, tta=True)
+    except torch.OutOfMemoryError:
+        model = None
+        if DEVICE == "cuda":
+            torch.cuda.empty_cache()
+        return {"oom": True}
+    out = {"oom": False, "sec_per_step": sec_step, "sec_per_tta_image": (time.time() - t0) / n,
+           "peak_gb": torch.cuda.max_memory_allocated() / 1e9 if DEVICE == "cuda" else float("nan")}
+    del model
+    if DEVICE == "cuda":
+        torch.cuda.empty_cache()
+    return out
 
 
 def train_fold(cfg, data, k, verbose=True):
