@@ -31,6 +31,12 @@ import common as C
 
 DEVICE = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
 USE_AMP = DEVICE == "cuda"          # bf16 mixed precision on the NVIDIA GPU
+# On Windows/WSL the NVIDIA driver does not raise "out of memory" when the GPU is full: it silently spills into
+# system RAM ("sysmem fallback") and everything becomes 10-50x slower (notebook 22, phase B: 18 h without finishing).
+# Capping PyTorch's allocator just below the physical memory turns that into a normal, immediate OutOfMemoryError.
+GPU_MEM_FRACTION = float(os.environ.get("GPU_MEM_FRACTION", "0.9"))
+if DEVICE == "cuda" and GPU_MEM_FRACTION < 1:
+    torch.cuda.set_per_process_memory_fraction(GPU_MEM_FRACTION)
 
 # where to write: next to this file if possible, otherwise the Kaggle working directory
 BASE_DIR = _HERE if os.access(_HERE, os.W_OK) and not Path("/kaggle/working").exists() else Path("/kaggle/working")
@@ -76,6 +82,9 @@ def baseline_config(**overrides):
         grad_ckpt=False,                              # gradient checkpointing (less memory, ~30% slower)
         pseudo=None,                                  # .npz with test "ids" and soft "probs" (teacher) to add to training
         pseudo_batch=0,                               # pseudo-labelled test images added to every training batch
+        # --- fit check: F1 on a stratified subset of the fold's own training images (no augmentation, eval mode) ---
+        train_check=600,                              # images per fold; 0 = off. Compared with the validation F1
+        predict_batch=128,                            # images per prediction batch (smaller for big ViTs at high resolution)
     )
     cfg.update(overrides)
     return cfg
@@ -391,8 +400,9 @@ def make_optimizer(model, cfg):
 
 
 @torch.no_grad()
-def predict_proba(model, X, cfg, tta=True, batch_size=128):
+def predict_proba(model, X, cfg, tta=True, batch_size=None):
     """Class probabilities (N, 10) for uint8 images X; with TTA: mean over the 8 symmetries."""
+    batch_size = batch_size or cfg.get("predict_batch", 128)
     model.eval()
     out = []
     for i in range(0, len(X), batch_size):
@@ -413,6 +423,18 @@ def make_scheduler(optimizer, cfg, steps_per_epoch):
             return (step + 1) / warm
         return 0.5 * (1 + math.cos(math.pi * (step - warm) / max(1, total - warm)))
     return torch.optim.lr_scheduler.LambdaLR(optimizer, factor)
+
+
+def log_progress(cfg, msg):
+    """Print msg and append it, with the time, to outputs/<run>/progress.log (if the run folder exists).
+
+    nbconvert --execute shows no cell output until the notebook ends: `tail -f outputs/<run>/progress.log` does.
+    """
+    print(msg, flush=True)
+    f = OUT_DIR / cfg["run_name"] / "progress.log"
+    if f.parent.exists():
+        with open(f, "a") as fh:
+            fh.write(f"{time.strftime('%d/%m %H:%M:%S')}  {msg.strip()}\n")
 
 
 def _nll(p, y):
@@ -532,7 +554,7 @@ def fit_model(cfg, data, tr_idx, va_idx=None, w_tr=None, tag="", verbose=True):
             msg = f"{cfg['run_name']} | {tag} | epoch {h['epoch']:2d} | train loss {h['train_loss']:.3f}"
             if "f1_clean" in h:
                 msg += f" | F1 clean {h['f1_clean']:.3f} | F1 shifted {h['f1_shifted']:.3f}"
-            print(msg + f" | {h['seconds']:.0f}s")
+            log_progress(cfg, msg + f" | {h['seconds']:.0f}s")
     return model, pd.DataFrame(history)
 
 
@@ -595,6 +617,32 @@ def train_fold(cfg, data, k, verbose=True):
     p_clean = predict_proba(model, data["X_clean"][va_idx], cfg, tta=cfg["tta"])
     p_shift = predict_proba(model, data["X_shift"][va_idx], cfg, tta=cfg["tta"])
     return model, history, va_idx, p_clean, p_shift
+
+
+def train_fit_check(model, cfg, data, k):
+    """F1 of the trained fold-k model on its OWN training images: the "train face" to compare with validation.
+
+    The training loss is not comparable with the validation F1 (augmented images, label smoothing), so a stratified
+    subset of cfg["train_check"] training images is predicted exactly like the validation (clean and shifted
+    versions, eval mode, no augmentation, same TTA). The training indices are rebuilt as train_fold builds them
+    (train_frac subset, images with flag weight 0 removed). Returns {} when the check is off.
+    """
+    n = cfg.get("train_check", 0)
+    if not n:
+        return {}
+    y = data["y"]
+    tr_idx = np.where(data["folds"].fold.to_numpy() != k)[0]
+    if cfg.get("train_frac", 1.0) < 1.0:
+        tr_idx = subsample(tr_idx, y, cfg["train_frac"], seed=1000 + k)
+    tr_idx = tr_idx[flag_weights(cfg, data, k, tr_idx) > 0]
+    idx = subsample(tr_idx, y, min(1.0, n / len(tr_idx)), seed=2000 + k)
+    out = {}
+    for name, X in [("clean", data["X_clean"]), ("shifted", data["X_shift"])]:
+        p = predict_proba(model, X[idx], cfg, tta=cfg["tta"])
+        out[f"f1_train_{name}"] = C.evaluate(y[idx], p.argmax(1))["f1_weighted"]
+        out[f"loss_train_{name}"] = _nll(p, y[idx])
+    out["n_train_check"] = len(idx)
+    return out
 
 
 # ============================================================================ #
@@ -678,16 +726,27 @@ def run_experiment(cfg, data, force=False):
 
     for k in cfg["folds"]:
         t0 = time.time()
+        log_progress(cfg, f"{cfg['run_name']} | fold {k}: start")
         model, hist, va_idx, p_c, p_s = train_fold(cfg, data, k)
         oof_c[va_idx], oof_s[va_idx] = p_c, p_s
         r_c, r_s = C.evaluate(y[va_idx], p_c.argmax(1)), C.evaluate(y[va_idx], p_s.argmax(1))
-        fold_rows.append({"fold": k, **C.summary_row(cfg["run_name"], r_c, r_s), "minutes": (time.time() - t0) / 60})
+        fit = train_fit_check(model, cfg, data, k)
+        fold_rows.append({"fold": k, **C.summary_row(cfg["run_name"], r_c, r_s), **fit,
+                          "minutes": (time.time() - t0) / 60})
         histories.append(hist)
+        t1 = time.time()
         test_probs.append(predict_proba(model, X_test, cfg, tta=cfg["tta"]))
+        log_progress(cfg, f"{cfg['run_name']} | fold {k}: test predictions ({len(X_test)} images, TTA {cfg['tta']}) "
+                 f"in {(time.time() - t1) / 60:.1f} min")
         if cfg["save_models"]:
             torch.save(model.state_dict(), out / f"model_fold{k}.pt")
-        print(f"\n{cfg['run_name']} | fold {k} with TTA: F1 clean {r_c['f1_weighted']:.4f} | "
-              f"F1 shifted {r_s['f1_weighted']:.4f} | {(time.time() - t0) / 60:.1f} min\n")
+        log_progress(cfg, f"{cfg['run_name']} | fold {k} with TTA: F1 clean {r_c['f1_weighted']:.4f} | "
+              f"F1 shifted {r_s['f1_weighted']:.4f} | {(time.time() - t0) / 60:.1f} min")
+        if fit:
+            log_progress(cfg, f"{cfg['run_name']} | fold {k} fit check ({fit['n_train_check']} training images, same TTA): "
+                  f"train F1 clean {fit['f1_train_clean']:.4f} (gap {fit['f1_train_clean'] - r_c['f1_weighted']:+.4f}) | "
+                  f"shifted {fit['f1_train_shifted']:.4f} (gap {fit['f1_train_shifted'] - r_s['f1_weighted']:+.4f})")
+        print()
         del model
         if DEVICE == "cuda":
             torch.cuda.empty_cache()
@@ -714,6 +773,10 @@ def run_experiment(cfg, data, force=False):
                "oof_f1_clean": res_c["f1_weighted"], "oof_f1_shifted": res_s["f1_weighted"],
                "cv_f1_clean_mean": fr.f1_clean.mean(), "cv_f1_clean_std": fr.f1_clean.std(),
                "cv_f1_shifted_mean": fr.f1_shifted.mean(), "cv_f1_shifted_std": fr.f1_shifted.std(),
+               **({"train_f1_clean_mean": fr.f1_train_clean.mean(), "train_f1_shifted_mean": fr.f1_train_shifted.mean(),
+                   "fit_gap_clean": (fr.f1_train_clean - fr.f1_clean).mean(),
+                   "fit_gap_shifted": (fr.f1_train_shifted - fr.f1_shifted).mean()}
+                  if "f1_train_clean" in fr else {}),
                "f1_per_class_clean": res_c["f1_per_class"].round(4).to_dict(),
                "f1_per_class_shifted": res_s["f1_per_class"].round(4).to_dict(),
                "minutes": (time.time() - t_start) / 60}
@@ -727,7 +790,7 @@ def run_experiment(cfg, data, force=False):
         log = pd.concat([pd.read_csv(LOG_FILE), pd.DataFrame(rows)]) if LOG_FILE.exists() else pd.DataFrame(rows)
         log.to_csv(LOG_FILE, index=False)
 
-    print(f"{cfg['run_name']} done in {results['minutes']:.1f} min: OOF F1 clean {res_c['f1_weighted']:.4f} | "
+    log_progress(cfg, f"{cfg['run_name']} done in {results['minutes']:.1f} min: OOF F1 clean {res_c['f1_weighted']:.4f} | "
           f"shifted {res_s['f1_weighted']:.4f}")
     return results
 
