@@ -1,0 +1,35 @@
+{
+  "run_name": "eva02b_336",
+  "note": "EVA-02-B 336 px, CLIP norm, LLRD 0.75, lr 1e-4, 20 ep, ref_256 aug",
+  "oof_f1_clean": 0.8466651850913016,
+  "oof_f1_shifted": 0.845135969205785,
+  "cv_f1_clean_mean": 0.8463799999999999,
+  "cv_f1_clean_std": 0.01861053465110556,
+  "cv_f1_shifted_mean": 0.8450000000000001,
+  "cv_f1_shifted_std": 0.017495142182903222,
+  "f1_per_class_clean": {
+    "0 disturbed": 0.5174,
+    "1 merging": 0.9053,
+    "2 round smooth": 0.932,
+    "3 in-between smooth": 0.9099,
+    "4 cigar": 0.8142,
+    "5 barred spiral": 0.8759,
+    "6 tight spiral": 0.7653,
+    "7 loose spiral": 0.7336,
+    "8 edge-on no bulge": 0.9244,
+    "9 edge-on bulge": 0.9423
+  },
+  "f1_per_class_shifted": {
+    "0 disturbed": 0.511,
+    "1 merging": 0.9038,
+    "2 round smooth": 0.9344,
+    "3 in-between smooth": 0.9031,
+    "4 cigar": 0.8174,
+    "5 barred spiral": 0.8741,
+    "6 tight spiral": 0.7618,
+    "7 loose spiral": 0.7279,
+    "8 edge-on no bulge": 0.9266,
+    "9 edge-on bulge": 0.948
+  },
+  "minutes": 309.46664063135785
+}
