@@ -84,10 +84,11 @@ brackets from E15 on name our notebooks.
 \subsection{E01: Baseline and augmentation towards the test}
 \label{exp:e01}
 % ---------------------------------------------------------
-Our first EfficientNet-B0, trained on 3,994 images, had no ImageNet weights
-because the notebook ran offline. Changing one thing at a time on fold~0, after
-the weights only noise and blur augmentation helps, while sky normalisation
-(0.795 to 0.766) and class weights (0.800\,/\,0.662) lower the score.
+Our first EfficientNet-B0 had no ImageNet weights because the notebook ran
+offline. Changing one thing at a time on fold~0, with the noisy copies still in,
+after the weights only noise and blur augmentation helps, while sky normalisation
+(0.795 to 0.766) and class weights (0.800\,/\,0.662) lower the score. The second
+number here is an earlier test-like view with stronger blur, colour casts and shifts.
 
 \begin{results}
     EfficientNet-B0 from scratch            & 0.605\,/\,--    & 0.5359 \\
@@ -104,8 +105,8 @@ and move to a ConvNeXt-Tiny pretrained on ImageNet-22k~\cite{liu2022convnet},
 with augmentation that imitates the test, five folds and test time augmentation
 (public 0.8654). On the shared split this \gl{v4}{ConvNeXt-T recipe} beats a
 ConvNeXt-Tiny with only flips and rotations twice as much on the shifted view as
-on the clean one. It becomes the reference, since EfficientNetV2-S scores 0.815
-with it.
+on the clean one, and becomes the reference. On the first folds the same recipe
+gives EfficientNetV2-S 0.815 against 0.856.
 
 \begin{results}
     ConvNeXt-Tiny, flips and rotations       & 0.844\,/\,0.820 & 0.8323 \\
@@ -149,13 +150,13 @@ family stays the weakest and gets weight zero in the blends (E27).
 \subsection{E05: The Spaghetti class}
 \label{exp:e05}
 % ---------------------------------------------------------
-Half of the errors fall in classes 0 and 7 (E16), and \emph{Spaghetti}
-reaches an F1 of only about 0.55, although its probability ranks it well
+Half of the errors are in classes 0 and 7 (E16), and \emph{Spaghetti}
+has an F1 of about 0.55, though its probability ranks it well
 (AUC 0.93). Per class biases tuned with \gl{ncv}{nested cross validation}
 (0.862\,/\,0.857) and a binary specialist (0.863\,/\,0.861) lower the score of
 E17 (0.866\,/\,0.861), and an \gl{em}{EM prior
-correction}~\cite{saerens2002adjusting} changes only 146 test predictions. Many
-images confused between \emph{Riccioli} and \emph{Spaghetti} seem mislabelled.
+correction}~\cite{saerens2002adjusting} changes only 146 test labels. Many
+\emph{Riccioli} and \emph{Spaghetti} confusions seem mislabelled.
 
 % ---------------------------------------------------------
 \subsection{E06: Repeated splits and models trained on all data}
@@ -182,8 +183,8 @@ set~\cite{lee2013pseudo}, so the OOF stays honest. We keep about 3,000
 predictions per fold, about as many as the training images of a fold, with
 confidence of at least 0.6 and the training class shares, both fixed before
 the run. At this confidence the teacher is
-right on 83 to 100\% of its own validation images in every class except
-\emph{Spaghetti} (57 to 100\%). DINOv2-B gains about 0.009 on two splits (E26, E31), the blend
+right on 83 to 100\% of its own validation images in most classes and on 57 to
+100\% for \emph{Spaghetti}. DINOv2-B gains about 0.009 on two splits (E26, E31), the blend
 does not (public 0.8762). \gl{soft}{Soft labels} on all test images (E32)
 improve ConvNeXt-T alone by 0.010.
 % TODO Elia: check E31/E32 wording.
@@ -198,13 +199,13 @@ improve ConvNeXt-T alone by 0.010.
 \subsection{E08: Recipe changes checked on a second split}
 \label{exp:e08}
 % ---------------------------------------------------------
-On split~0, two changes to DINOv2-B gain about 0.005, an \gl{asinh}{arcsinh
+On split~0, two changes to DINOv2-B gain 0.005 to 0.008, an \gl{asinh}{arcsinh
 stretch} with \gl{ema}{EMA weights} (E28a) and 364\,px inputs (E33). On split~1
 both gains disappear (E30a, E34), so from then on a change must also hold on a
-second split. Augmentation fitted to the test statistics, mostly blur, passes
-this check. It gains 0.006\,/\,0.004 for ConvNeXt-T on split~1 (E36) and 0.005
-for ConvNeXt V2 on split~0 (E37), but blends with them stay at public 0.8761
-to 0.8766 against 0.8772, so the CNN half is unchanged. Adding
+second split. Augmentation fitted to the test statistics, mostly blur, gains
+0.006\,/\,0.004 for ConvNeXt-T on split~1 (E36) and 0.005 for ConvNeXt V2 on
+split~0 (E37), but not for DINOv2-B (E35) or at 384\,px (E37). Blends with the two
+CNNs stay at public 0.8761 to 0.8766 against 0.8772, so the CNN half is unchanged. Adding
 ConvNeXt-T and DINOv2-B on splits 3 and 4 (E44) lowers the OOF slightly but
 raises public, and we keep this \gl{c3p}{extended ensemble} against our offline rule.
 
@@ -233,14 +234,14 @@ small and noisy (E52, E58), so public sets $\beta=0.3$. Other combinations fail 
 A DINOv2-B at 336\,px trained only on classes 0, 5, 6 and 7, where most errors
 fall (\gl{net2}{group specialist}), splits again their total probability. It is useless on the whole blend (E64) but gains 0.004\,/\,0.003 in our honest
 extended ensemble (E66). Other seeds, a \gl{gate}{hard gate}, a \gl{cut}{cut
-after block 9}, EVA-02 or 448\,px do not beat it (E72 to E79), and retraining
-it on all group images adds about one public image (E77). Without the pipeline models it gains 0.004 offline but scores
+after block 9}, EVA-02 or 448\,px do not beat it (E69 to E79), and retraining
+it on all group images gains about two public images (E77). Without the pipeline models it gains 0.004 offline but scores
 0.8753 public (E81).
 
 \begin{results}
-    E09, extended ensemble and pipeline models, 1:1 & 0.878\,/\,0.878 & 0.8810 \\
-    same, with $\beta=0.3$                   & 0.879\,/\,0.878 & 0.8831 \\
-    E10, group specialist in the extended ensemble, then E09 with $\beta=0.3$ & 0.881\,/\,0.881 & 0.8843 \\
+    E09, extended ensemble and pipeline models, 1:1 & 0.8780\,/\,0.8784 & 0.8810 \\
+    same, with $\beta=0.3$                   & 0.8795\,/\,0.8778 & 0.8831 \\
+    E10, group specialist in the extended ensemble, then E09 with $\beta=0.3$ & 0.8813\,/\,0.8806 & 0.8843 \\
     same, specialist trained on all group images & --  & 0.8848 \\
 \end{results}
 
@@ -263,13 +264,17 @@ it on all group images adds about one public image (E77). Without the pipeline m
 % Renumber the EfficientNetV2-S and Spaghetti subsections when the log is merged.
 \textbf{Elia Awad}: exploratory data analysis and audit of the training set,
 shared clean split with fixed folds and shifted validation, ConvNeXt-T baseline,
-runs of E31, E32, E35, E39 and E43, hyperparameter search for ConvNeXt-T (E41),
-class bias and duplicate checks, ConvNeXt-T specialist for the weak classes.
+augmentation against the test shift (hue rotation and blur), resolution study
+(256 to 384\,px), training set size curve, runs of V13, E31, E32, E35, E39 and
+E43, hyperparameter search for ConvNeXt-T (E41), class bias, duplicate and
+centre crop checks, ConvNeXt-T specialist for the weak classes.
 
-\textbf{Sajad Ghadiri}: data audit, validation protocol (repeated and multi split
-cross validation, bootstrap checks, nested cross validation), experiments E8 to
-E81 (backbone study, pseudo labels, base and extended ensembles, group
-specialist, final blend), Team Log.
+\textbf{Sajad Ghadiri}: data audit, EfficientNet-B0 baseline and first
+augmentation tests (E01), validation protocol (repeated and multi split cross
+validation, bootstrap checks, nested cross validation), the V3 and V4 runs,
+design and code of the notebooks E15 to E81, some of them run by teammates as
+their lines say (backbone study, pseudo labels, base and extended ensembles,
+group specialist, final blend), Team Log.
 
 \textbf{Fatemeh Kianiharchegani}: ConvNeXt-T recipe and augmentation that
 imitates the test (V2), DINOv2-B (V7), hard and soft pseudo labels (V8 to V13),
@@ -280,7 +285,7 @@ towards \emph{Spaghetti}.
 (merged with the one by Elia Awad), measurement of the test shift, augmentation
 study with Elia Awad, EfficientNetV2-S family as ensemble candidate, Spaghetti
 class study and inference time corrections, E33, E34, runs of E36 and E41
-(DINOv2-B), the E81 check, report writing.
+(DINOv2-B), the proposal of E81, report writing.
 % TODO: Fatemeh and Elia to confirm their lines.
 
 \section{Use of AI and External Tools (mandatory)}
@@ -331,7 +336,10 @@ Names in brackets are the ones used in our notebooks.
     FixMatch~\cite{sohn2020fixmatch} on the test images (E39) & $-0.006$ & -- \\
     DIET~\cite{balestriero2023diet} pretraining on train and test images (E43) & $-0.010$ & -- \\
     \gl{lpft}{LP-FT} and partial freezing (E45 to E55)       & no gain  & -- \\
-    Stacking, EM, a ViT-L student, family weights (E57 to E62) & --     & 0.8789--0.8808 \\
+    Stacking of the model outputs (E57)                       & worse    & -- \\
+    EM prior correction (E59)                                 & worse    & -- \\
+    EM prior correction after calibration (E80)               & --       & 0.8810 \\
+    Family weights and a ViT-L student (E58, E62)             & --       & 0.8789--0.8808 \\
     Pseudo labels from a teacher that saw the validation fold (V9) & leak, discarded & -- \\
     SigLIP 2 and EVA-02 students with soft labels (V13)       & weight 0 & -- \\
 \end{results}
