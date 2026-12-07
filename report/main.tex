@@ -220,10 +220,10 @@ raises public, and we keep this \gl{c3p}{extended ensemble} against our offline 
 \subsection{E09: Blending with a parallel pseudo label pipeline}
 \label{exp:e09}
 % ---------------------------------------------------------
-Within the team, a DINOv2-B and an EfficientNetV2-S were also trained on two
-rounds of pseudo labels (\gl{sub09}{public 0.8783 alone}). Their OOF is
-optimistic (their teacher saw all training images, and their split keeps the
-brightened copies), but their mistakes differ from ours. A \gl{beta}{bias} $\beta$ on the log probability of
+Within the team, a DINOv2-B and an EfficientNetV2-S were also trained on
+second round pseudo labels (\gl{sub09}{public 0.8783 alone}). Their OOF is
+optimistic, as their teacher saw all training images, but their mistakes differ
+from ours. A \gl{beta}{bias} $\beta$ on the log probability of
 \emph{Spaghetti}, predicted for 4\% of the test against 6\% of the training set,
 gives 0.8817 to 0.8831 public for $\beta$ = 0.2 to 0.5 but nothing in nested
 cross validation (E52). Other combinations fail (Appendix~\ref{app:other}).
@@ -291,7 +291,7 @@ Names in brackets are the ones used in our notebooks.
     \item[\phantomsection\label{gl:d}DINOv2-B (D)] Vision transformer ViT-B/14 pretrained with DINOv2, 252\,px, learning rate $10^{-4}$, layer wise learning rate decay 0.75.
     \item[\phantomsection\label{gl:c3}Base ensemble (C3)] 0.25 times the mean of the small ConvNeXt models, plus 0.25 times ConvNeXt-T at 384\,px, plus 0.5 times the mean of the DINOv2-B copies. Each group also holds a copy trained on all data, used only on the test.
     \item[\phantomsection\label{gl:c3p}Extended ensemble (C3+)] The base ensemble with ConvNeXt-T and DINOv2-B also trained on splits 3 and 4.
-    \item[\phantomsection\label{gl:sub09}Pipeline models (sub09)] Equal weight average of a DINOv2-B at 336\,px and an EfficientNetV2-S at 288\,px, each the mean of its five fold models over 8 TTA views, trained with pseudo labels in the parallel pipeline of E09. This pipeline uses its own folds and scores the 3,996 training images that are not alien faces, brightened copies included, so its OOF is not comparable with ours. Public 0.8783, and 0.8797 with an EVA-02-B at 224\,px added (sub10). On its own OOF the pipeline picks $\beta=0.4$ (plateau 0.3 to 0.5), but in our blends it enters without it and $\beta$ is applied once after averaging.
+    \item[\phantomsection\label{gl:sub09}Pipeline models (sub09)] Equal weight average of a DINOv2-B at 336\,px and an EfficientNetV2-S at 288\,px, each the mean of its five fold models over 8 TTA views, trained in the parallel pipeline of E09 on the pseudo labels of 12,645 test images given by a second round of self training (round 0 models label 11,524 test images, round 1 models trained on them label the final set). This pipeline uses its own folds and trains and scores on the 3,996 training images that are not alien faces, with the brightened copies kept and their labels corrected, so its OOF is not comparable with ours. Public 0.8783, and 0.8797 with an EVA-02-B at 224\,px added (sub10). On its own OOF the pipeline picks $\beta=0.4$ (plateau 0.3 to 0.5), but in our blends it enters without it and $\beta$ is applied once after averaging.
     \item[\phantomsection\label{gl:net2}Group specialist (network 2)] DINOv2-B at 336\,px trained only on classes 0, 5, 6 and 7. Inside the ensemble it keeps the total probability of these four classes and splits it again among them as $(1-\alpha)$ times the ensemble's split plus $\alpha$ times its own, with $\alpha$ chosen by nested cross validation.
 \end{description}
 
