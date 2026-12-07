@@ -37,8 +37,8 @@ noisy copies of other images with wrong labels, 3 wrongly labelled duplicates,
 % =========================================================
 
 Three independent audits of the training set agree on the corrupted images up
-to two of them. Matching the stars around each galaxy shows that 890 of the 996
-noisy images are copies of 652 clean images, with the label always swapped
+to two of them. Matching the stars around each galaxy shows that all 996
+noisy images are copies of other training images, with the label swapped
 between \emph{Gnocchi} and \emph{Ravioli} or between \emph{Fusilli con la
 sbarra} and \emph{Fusilli stretti}, so we drop all 1,333 corrupted images rather than relabel
 them. The 2,995 clean images range from 56 \emph{Penne} to 446 \emph{Gnocchi}
@@ -181,12 +181,12 @@ For each fold, ConvNeXt-T and DINOv2-B models that never saw it label the test
 set~\cite{lee2013pseudo}, so the OOF stays honest. We keep about 3,000
 predictions per fold, about as many as the training images of a fold, with
 confidence of at least 0.6 and the training class shares, both fixed before
-the run. At this confidence the teacher is
-right on 83 to 100\% of its own validation images in most classes and on 57 to
-100\% for \emph{Spaghetti}. DINOv2-B gains about 0.009 on two splits (E26, E31), the blend
+the run. Above the confidence of the least certain image selected in each
+class, the teacher is right on 82 to 100\% of its own validation images, except
+for \emph{Spaghetti} (57 to 100\%). DINOv2-B gains about 0.009 on two splits (E26, E31), the blend
 does not (public 0.8762). \gl{soft}{Soft labels} on all test images (E32)
-improve ConvNeXt-T alone by 0.010.
-% TODO Elia: check E31/E32 wording.
+improve ConvNeXt-T alone by 0.010, but do not beat hard labels for DINOv2-B
+(0.864\,/\,0.861).
 
 \begin{results}
     DINOv2-B with pseudo labels, split 1 (alone 0.857\,/\,0.856) & 0.865\,/\,0.864 & -- \\
@@ -262,10 +262,11 @@ it on all group images gains about two public images (E77). Without the pipeline
 \section{Team Contributions (mandatory)}
 \textbf{Elia Awad}: exploratory data analysis and audit of the training set,
 shared clean split with fixed folds and shifted validation, ConvNeXt-T baseline,
-augmentation against the test shift (hue rotation and blur), resolution study
-(256 to 384\,px), training set size curve, runs of V13, E31, E32, E35, E39 and
-E43, hyperparameter search for ConvNeXt-T (E41), class bias, duplicate and
-centre crop checks, ConvNeXt-T specialist for the weak classes.
+augmentation against the test shift (hue rotation and blur), ablation of the V4
+recipe, tests on resolution (256 to 384\,px), label noise, network size
+(ConvNeXt-S), training set size and EVA-02-B, runs of V13, E31, E32, E35, E39
+and E43, hyperparameter search for ConvNeXt-T (E41), class bias, train-test
+duplicate and centre crop checks, ConvNeXt-T specialist for the weak classes.
 
 \textbf{Sajad Ghadiri}: data audit, EfficientNet-B0 baseline and first
 augmentation tests (E01), validation protocol (repeated and multi split cross
@@ -284,12 +285,14 @@ towards \emph{Spaghetti}.
 study with Elia Awad, EfficientNetV2-S family as ensemble candidate, Spaghetti
 class study and inference time corrections, E33, E34, runs of E36 and E41
 (DINOv2-B), the proposal of E81, report writing.
-% TODO: Fatemeh and Elia to confirm their lines.
+% TODO: Fatemeh to confirm her line.
 
 \section{Use of AI and External Tools (mandatory)}
 We used Claude Opus 5.5 (Anthropic) to write and debug parts of the training,
-blending and analysis code, to summarise our notebooks and experiment logs, and
-to draft and edit the text of this report. Every result, number and decision in
+blending and analysis code, to propose experiments and decision rules, to
+summarise our notebooks and experiment logs, and to draft and edit the text of
+this report. Which experiments to run, and whether to keep, drop or submit each
+one, was decided by us. Every result, number and decision in
 the report comes from our own runs and was checked by the team.
 % TODO: tools used by the other members (name, version, what for).
 
@@ -340,6 +343,9 @@ Names in brackets are the ones used in our notebooks.
     Family weights and a ViT-L student (E58, E62)             & --       & 0.8789--0.8808 \\
     Pseudo labels from a teacher that saw the validation fold (V9) & leak, discarded & -- \\
     SigLIP 2 and EVA-02 students with soft labels (V13)       & weight 0 & -- \\
+    ConvNeXt-T without its suspicious training labels         & $-0.003$ & -- \\
+    ConvNeXt-S instead of ConvNeXt-T                          & $-0.007$ & -- \\
+    EVA-02-B at 336\,px, 10\% in the base ensemble            & $+0.001$ & 0.8771 \\
 \end{results}
 
 \end{document}
