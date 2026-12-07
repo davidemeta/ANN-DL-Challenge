@@ -3,10 +3,10 @@
 
 % Team data: 4 members.
 \teamname{BatchSize4}
-\member{Davide Meta}{11267024}{davidemeta04}
+\member{Elia Awad}{Student ID}{eliaawad} % TODO: student ID
 \member{Sajad Ghadiri}{11062873}{polimisajadghadiri}
-\member{Name3 Surname3}{Student ID 3}{kaggle3}
-\member{Name4 Surname4}{Student ID 4}{kaggle4}
+\member{Fatemeh Kianiharchegani}{Student ID}{fatemehk99} % TODO: student ID
+\member{Davide Meta}{11267024}{davidemeta04}
 % \member{Name5 Surname5}{Student ID 5}{kaggle5}
 
 % Link from a name in the text to its glossary entry (Appendix C).
@@ -225,25 +225,22 @@ from ours. A \gl{beta}{bias} $\beta$ on the log probability of
 gives 0.8817 to 0.8831 public for $\beta$ = 0.2 to 0.5. Offline the gain is
 small and noisy (E52, E58), so public sets $\beta=0.3$. Other combinations fail (Appendix~\ref{app:other}).
 
-\begin{results}
-    Extended ensemble and pipeline models, 1:1 & 0.878\,/\,0.878 & 0.8810 \\
-    same, with $\beta=0.3$                   & 0.879\,/\,0.878 & 0.8831 \\
-\end{results}
 
 % ---------------------------------------------------------
 \subsection{E10: A second network for the weak classes}
 \label{exp:e10}
 % ---------------------------------------------------------
-Most errors fall in classes 0, 5, 6 and 7. A DINOv2-B at 336\,px trained only
-on them (\gl{net2}{group specialist}) splits again their total probability. It is useless on the whole blend (E64) but gains 0.004\,/\,0.003 in our honest
+A DINOv2-B at 336\,px trained only on classes 0, 5, 6 and 7, where most errors
+fall (\gl{net2}{group specialist}), splits again their total probability. It is useless on the whole blend (E64) but gains 0.004\,/\,0.003 in our honest
 extended ensemble (E66). Other seeds, a \gl{gate}{hard gate}, a \gl{cut}{cut
-after block 9}, EVA-02 or 448\,px do not beat it (E72 to E79, public 0.8837 to
-0.8843). Retrained on all group images it scores 0.8848, about one public
-image more (E77). Without the pipeline models it gains 0.004 offline but scores
+after block 9}, EVA-02 or 448\,px do not beat it (E72 to E79), and retraining
+it on all group images adds about one public image (E77). Without the pipeline models it gains 0.004 offline but scores
 0.8753 public (E81).
 
 \begin{results}
-    Group specialist in the extended ensemble, then E09 with $\beta=0.3$ & 0.881\,/\,0.881 & 0.8843 \\
+    E09, extended ensemble and pipeline models, 1:1 & 0.878\,/\,0.878 & 0.8810 \\
+    same, with $\beta=0.3$                   & 0.879\,/\,0.878 & 0.8831 \\
+    E10, group specialist in the extended ensemble, then E09 with $\beta=0.3$ & 0.881\,/\,0.881 & 0.8843 \\
     same, specialist trained on all group images & --  & 0.8848 \\
 \end{results}
 
@@ -264,19 +261,27 @@ image more (E77). Without the pipeline models it gains 0.004 offline but scores
 
 \section{Team Contributions (mandatory)}
 % Renumber the EfficientNetV2-S and Spaghetti subsections when the log is merged.
-\textbf{Davide Meta}: exploratory data analysis and audit of the training set
-(merged with the one by Elia Awad), measurement of the test shift, augmentation
-study with Elia Awad, EfficientNetV2-S family as ensemble candidate, Spaghetti
-class study and inference time corrections, E33, E34, runs of E36 and E41
-(DINOv2-B), the E81 check, report writing.
+\textbf{Elia Awad}: exploratory data analysis and audit of the training set,
+shared clean split with fixed folds and shifted validation, ConvNeXt-T baseline,
+runs of E31, E32, E35, E39 and E43, hyperparameter search for ConvNeXt-T (E41),
+class bias and duplicate checks, ConvNeXt-T specialist for the weak classes.
 
 \textbf{Sajad Ghadiri}: data audit, validation protocol (repeated and multi split
 cross validation, bootstrap checks, nested cross validation), experiments E8 to
 E81 (backbone study, pseudo labels, base and extended ensembles, group
 specialist, final blend), Team Log.
 
-\guide{\textbf{Name3 Surname3}: augmentation study, E03, report writing.\\
-\textbf{Name4 Surname4}: hyperparameter tuning, E04, final report revision.}
+\textbf{Fatemeh Kianiharchegani}: ConvNeXt-T recipe and augmentation that
+imitates the test (V2), DINOv2-B (V7), hard and soft pseudo labels (V8 to V13),
+the parallel pseudo label pipeline and its models (sub08 to sub10), the bias
+towards \emph{Spaghetti}.
+
+\textbf{Davide Meta}: exploratory data analysis and audit of the training set
+(merged with the one by Elia Awad), measurement of the test shift, augmentation
+study with Elia Awad, EfficientNetV2-S family as ensemble candidate, Spaghetti
+class study and inference time corrections, E33, E34, runs of E36 and E41
+(DINOv2-B), the E81 check, report writing.
+% TODO: Fatemeh and Elia to confirm their lines.
 
 \section{Use of AI and External Tools (mandatory)}
 We used Claude Opus 5.5 (Anthropic) to write and debug parts of the training,
