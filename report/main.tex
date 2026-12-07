@@ -77,7 +77,7 @@ model beats the old one. Unless a section says otherwise, all models use AdamW w
 \gl{ls}{label smoothing} 0.1, the weights of the last epoch, augmentation by
 rotation, zoom, shift, colour changes, blur, noise, lines and patches, and
 \gl{tta}{test time augmentation} over 8 rotations and flips. Most runs used
-Kaggle T4 GPUs, the early augmentation runs a local RTX 5070 Ti. Codes in
+Kaggle T4 GPUs, some a local RTX 5070 Ti. Codes in
 brackets from E15 on name our notebooks.
 
 % ---------------------------------------------------------
@@ -136,7 +136,8 @@ wins on all five folds.
 We fine tune EfficientNetV2-S~\cite{tan2021efficientnetv2} with its own recipe,
 choosing each augmentation on fold~0 against a distortion measured on the test.
 Blur gains 0.040 on the shifted view and 384\,px inputs help, while weaker
-regularisation, layer wise learning rate decay and 512\,px score lower. The
+regularisation and layer wise learning rate decay score lower, and 512\,px or
+an \gl{asinh}{arcsinh stretch} do not help \emph{Spaghetti}. The
 family stays the weakest and gets weight zero in the blends (E27).
 
 \begin{results}
