@@ -4,7 +4,7 @@
 % Team data: 4 members.
 \teamname{BatchSize4}
 \member{Davide Meta}{11267024}{davidemeta04}
-\member{Name2 Surname2}{Student ID 2}{kaggle2}
+\member{Sajad Ghadiri}{11062873}{polimisajadghadiri}
 \member{Name3 Surname3}{Student ID 3}{kaggle3}
 \member{Name4 Surname4}{Student ID 4}{kaggle4}
 % \member{Name5 Surname5}{Student ID 5}{kaggle5}
@@ -57,7 +57,7 @@ the images and a Gaussian blur with $\sigma$ between 0.6 and 1.0 on 20\%.
 % Merged draft (Davide). Placeholders marked TODO wait for Fatemeh, Elia and Sajad.
 % Model and ensemble names are linked to the glossary in Appendix C.
 
-Our final submission (public 0.8843) averages two ensembles with equal weight.
+Our first final submission (public 0.8848) averages two ensembles with equal weight.
 The first, the \gl{c3p}{extended ensemble}, has two halves of equal weight,
 \gl{v4}{ConvNeXt-T} models at 256 and 384\,px and \gl{d}{DINOv2-B} models, each
 averaged over up to five fold splits and a copy trained on all data, plus a
@@ -149,16 +149,13 @@ family stays the weakest and gets weight zero in the blends (E27).
 \subsection{E05: The Spaghetti class}
 \label{exp:e05}
 % ---------------------------------------------------------
-Half of the errors fall in classes 0, 6 and 7 (E16), and \emph{Spaghetti}
+Half of the errors fall in classes 0 and 7 (E16), and \emph{Spaghetti}
 reaches an F1 of only about 0.55, although its probability ranks it well
-(AUC 0.93). Per class biases tuned with \gl{ncv}{nested cross validation} and a
-binary specialist (0.863\,/\,0.861) lower the score of E17, and an \gl{em}{EM prior
+(AUC 0.93). Per class biases tuned with \gl{ncv}{nested cross validation}
+(0.862\,/\,0.857) and a binary specialist (0.863\,/\,0.861) lower the score of
+E17 (0.866\,/\,0.861), and an \gl{em}{EM prior
 correction}~\cite{saerens2002adjusting} changes only 146 test predictions. Many
 images confused between \emph{Riccioli} and \emph{Spaghetti} seem mislabelled.
-
-\begin{results}
-    E17 with per class biases                & 0.862{\scriptsize$\pm$.014}\,/\,0.857{\scriptsize$\pm$.012} & --     \\
-\end{results}
 
 % ---------------------------------------------------------
 \subsection{E06: Repeated splits and models trained on all data}
@@ -180,15 +177,15 @@ the \gl{c3}{base ensemble}.
 \subsection{E07: Pseudo labels on the test images}
 \label{exp:e07}
 % ---------------------------------------------------------
-Test images may be used without hand labelling. For each fold, ConvNeXt-T and DINOv2-B models that never saw it label the test
+For each fold, ConvNeXt-T and DINOv2-B models that never saw it label the test
 set~\cite{lee2013pseudo}, so the OOF stays honest. We keep about 3,000
-predictions per fold, as many as the clean training images, with confidence of
-at least 0.6 and the training class shares. At this confidence the teacher is
+predictions per fold, about as many as the training images of a fold, with
+confidence of at least 0.6 and the training class shares, both fixed before
+the run. At this confidence the teacher is
 right on 83 to 100\% of its own validation images in every class except
 \emph{Spaghetti} (57 to 100\%). DINOv2-B gains about 0.009 on two splits (E26, E31), the blend
 does not (public 0.8762). \gl{soft}{Soft labels} on all test images (E32)
 improve ConvNeXt-T alone by 0.010.
-% TODO Sajad: why 0.6 and 3,000 (fixed before the run in E26).
 % TODO Elia: check E31/E32 wording.
 
 \begin{results}
@@ -201,13 +198,13 @@ improve ConvNeXt-T alone by 0.010.
 \subsection{E08: Recipe changes checked on a second split}
 \label{exp:e08}
 % ---------------------------------------------------------
-On split~0, two changes to DINOv2-B gain at least 0.005, an \gl{asinh}{arcsinh
+On split~0, two changes to DINOv2-B gain about 0.005, an \gl{asinh}{arcsinh
 stretch} with \gl{ema}{EMA weights} (E28a) and 364\,px inputs (E33). On split~1
 both gains disappear (E30a, E34), so from then on a change must also hold on a
 second split. Augmentation fitted to the test statistics, mostly blur, passes
 this check. It gains 0.006\,/\,0.004 for ConvNeXt-T on split~1 (E36) and 0.005
-for ConvNeXt V2 on split~0 (E37), and both join the CNN half. Other changes
-do not help (Appendix~\ref{app:other}). Adding
+for ConvNeXt V2 on split~0 (E37), but blends with them stay at public 0.8761
+to 0.8766 against 0.8772, so the CNN half is unchanged. Adding
 ConvNeXt-T and DINOv2-B on splits 3 and 4 (E44) lowers the OOF slightly but
 raises public, and we keep this \gl{c3p}{extended ensemble} against our offline rule.
 
@@ -225,8 +222,8 @@ second round pseudo labels (\gl{sub09}{public 0.8783 alone}). Their OOF is
 optimistic, as their teacher saw all training images, but their mistakes differ
 from ours. A \gl{beta}{bias} $\beta$ on the log probability of
 \emph{Spaghetti}, predicted for 4\% of the test against 6\% of the training set,
-gives 0.8817 to 0.8831 public for $\beta$ = 0.2 to 0.5 but nothing in nested
-cross validation (E52). Other combinations fail (Appendix~\ref{app:other}).
+gives 0.8817 to 0.8831 public for $\beta$ = 0.2 to 0.5. Offline the gain is
+small and noisy (E52, E58), so public sets $\beta=0.3$. Other combinations fail (Appendix~\ref{app:other}).
 
 \begin{results}
     Extended ensemble and pipeline models, 1:1 & 0.878\,/\,0.878 & 0.8810 \\
@@ -241,10 +238,12 @@ Most errors fall in classes 0, 5, 6 and 7. A DINOv2-B at 336\,px trained only
 on them (\gl{net2}{group specialist}) splits again their total probability. It is useless on the whole blend (E64) but gains 0.004\,/\,0.003 in our honest
 extended ensemble (E66). Other seeds, a \gl{gate}{hard gate}, a \gl{cut}{cut
 after block 9}, EVA-02 or 448\,px do not beat it (E72 to E79, public 0.8837 to
-0.8843), but retraining it on all group images does (E77).
+0.8843). Retrained on all group images it scores 0.8848, about one public
+image more (E77). Without the pipeline models it gains 0.004 offline but scores
+0.8753 public (E81).
 
 \begin{results}
-    Group specialist in the extended ensemble, then E09 with $\beta=0.3$ & --  & 0.8843 \\
+    Group specialist in the extended ensemble, then E09 with $\beta=0.3$ & 0.881\,/\,0.881 & 0.8843 \\
     same, specialist trained on all group images & --  & 0.8848 \\
 \end{results}
 
@@ -268,10 +267,15 @@ after block 9}, EVA-02 or 448\,px do not beat it (E72 to E79, public 0.8837 to
 \textbf{Davide Meta}: exploratory data analysis and audit of the training set
 (merged with the one by Elia Awad), measurement of the test shift, augmentation
 study with Elia Awad, EfficientNetV2-S family as ensemble candidate, Spaghetti
-class study and inference time corrections, E33, E34, report writing.
+class study and inference time corrections, E33, E34, runs of E36 and E41
+(DINOv2-B), the E81 check, report writing.
 
-\guide{\textbf{Name2 Surname2}: validation protocol, E02, final ensemble.\\
-\textbf{Name3 Surname3}: augmentation study, E03, report writing.\\
+\textbf{Sajad Ghadiri}: data audit, validation protocol (repeated and multi split
+cross validation, bootstrap checks, nested cross validation), experiments E8 to
+E81 (backbone study, pseudo labels, base and extended ensembles, group
+specialist, final blend), Team Log.
+
+\guide{\textbf{Name3 Surname3}: augmentation study, E03, report writing.\\
 \textbf{Name4 Surname4}: hyperparameter tuning, E04, final report revision.}
 
 \section{Use of AI and External Tools (mandatory)}
