@@ -13,9 +13,9 @@ larger than the paired differences, which are judged with the 0.005 margin and t
 
 1. **Family B, EfficientNetV2-S** (`tf_efficientnetv2_s.in21k_ft_in1k`): a pure-CNN family, different from the
    team's ConvNeXt and DINOv2 models, meant as a source of diverse errors for the ensemble. Runs 1-6, including the
-   work on class 0 (*disturbed*).
+   work on class 0 (*Spaghetti*).
 2. **DINOv2 model D recipe checks**: 364 px and lower regularisation (E33), split-1 confirmation (E34): not confirmed.
-3. Side checks on the team ensemble: *disturbed* analysis and inference-time corrections (sections 4-5).
+3. Side checks on the team ensemble: *Spaghetti* analysis and inference-time corrections (sections 4-5).
 
 ## 2. Family B: EfficientNetV2-S (runs 1-6)
 
@@ -42,7 +42,7 @@ each step targets a shift measured on the test set (hue rotation, blur, brightne
 - Blur is the largest single gain (+0.040 shifted). The clean/shifted gap closes (Elia's ConvNeXt-T baseline: 0.844 / 0.820).
 - Validation F1 peaks at epochs 18-22 of 30: 30 epochs is too many.
 - Hue-view TTA (image + its two RGB channel shifts) adds +0.002 for 3x test time: dropped.
-- Confident learning on the OOF flags 128 images (4.3%) as likely mislabelled, 40 of them *disturbed*
+- Confident learning on the OOF flags 128 images (4.3%) as likely mislabelled, 40 of them *Spaghetti*
   (`results/run1_label_noise.csv`).
 
 ### Run 2: resolution, label cleaning, MixUp (2026-11-28, RTX 5070 Ti, 39 min)
@@ -74,20 +74,20 @@ noise, so three variants are trained on all 5 folds with the same seeds and comp
 - **Final family B model**: `v2_384_clean` (`submissions/submission_run3.csv`). Shared with the team as the private
   Kaggle dataset `family-b-effnetv2s-run3` (OOF and test probabilities).
 
-### Run 4: binary *disturbed* specialist (2026-11-30, T4, 79 min)
+### Run 4: binary *Spaghetti* specialist (2026-11-30, T4, 79 min)
 `notebooks/run4_disturbed_specialist.ipynb`, `analysis/eval_disturbed_specialist.py`, `results/run4_specialist.json`.
-Why: with *disturbed* perfect, family B would go from 0.8458 to 0.898, the largest lever left. One binary
-EfficientNetV2-S per fold (disturbed vs merging / in-between / barred / tight / loose, 384 px), combined with team
+Why: with *Spaghetti* perfect, family B would go from 0.8458 to 0.898, the largest lever left. One binary
+EfficientNetV2-S per fold (Spaghetti vs Gemelli / Ravioli / Fusilli con la sbarra / Fusilli stretti / Riccioli, 384 px), combined with team
 ensemble #1 as `log p0 += a * logit + b` (a, b by nested CV). Rule: >= +0.005 with a 90% bootstrap interval > 0.
 
 | variant | offline | public |
 |---|---|---|
 | team ensemble #1 (V4 + E15 + D) | 0.8657 ± 0.019 / 0.8611 ± 0.015 | 0.8731 |
-| + disturbed specialist | 0.8634 ± 0.020 / 0.8607 ± 0.015 | -- |
+| + Spaghetti specialist | 0.8634 ± 0.020 / 0.8607 ± 0.015 | -- |
 
-Gain -0.0014, CI [-0.0034, +0.0004]: rejected. The specialist ranks disturbed worse than the 10-class models (AUC
-vs spirals 0.827 vs 0.913 for the team's p0): with ~145 positives per fold a binary model learns less than a
-10-class one, where the other classes also teach what disturbed is not.
+Gain -0.0014, CI [-0.0034, +0.0004]: rejected. The specialist ranks Spaghetti worse than the 10-class models (AUC
+vs Fusilli/Riccioli 0.827 vs 0.913 for the team's p0): with ~145 positives per fold a binary model learns less than a
+10-class one, where the other classes also teach what Spaghetti is not.
 
 ### Run 5: lower regularisation and layer-wise LR decay (2026-11-30, RTX 5070 Ti, 118 min)
 `notebooks/run5_lowreg_llrd.ipynb`, `results/run5_comparison.csv`, `results/run5_config.json`. Why: in run 3 the
@@ -105,10 +105,10 @@ Both changes lower the OOF score, alone and together (LLRD the most, -0.008): re
 control is ~0.008 below run 3's 0.8458 / 0.8434 with the same recipe (run 3 showed label cleaning has no effect),
 so at 384 px run-to-run variation can reach this size.
 
-### Run 6: resolution and contrast stretch for *disturbed* (2026-12-01, T4, 151 min)
-`notebooks/run6_disturbed_resolution_asinh.ipynb`, `results/run6_comparison.csv`. Why: tidal features are faint and
-a few pixels wide. Folds 0-1 (72 disturbed). asinh stretch = per-image sky median subtracted, then
-`asinh(10x)/asinh(10)`. Rule: AUC of p0 (disturbed vs rest) must rise by >= 0.02 on both views with no loss of
+### Run 6: resolution and contrast stretch for *Spaghetti* (2026-12-01, T4, 151 min)
+`notebooks/run6_disturbed_resolution_asinh.ipynb`, `results/run6_comparison.csv`. Why: the details that separate this class could be faint and
+a few pixels wide. Folds 0-1 (72 Spaghetti). asinh stretch = per-image sky median subtracted, then
+`asinh(10x)/asinh(10)`. Rule: AUC of p0 (Spaghetti vs rest) must rise by >= 0.02 on both views with no loss of
 weighted F1.
 
 | variant | offline | AUC p0 | public |
@@ -118,7 +118,7 @@ weighted F1.
 | folds 0-1: 384 px + asinh | 0.8419 ± 0.015 / 0.8401 ± 0.026 | 0.925 / 0.930 | -- |
 | folds 0-1: 512 px + asinh | 0.8444 ± 0.002 / 0.8472 ± 0.006 | 0.920 / 0.920 | -- |
 
-No variant passes: neither more detail nor lifting faint features helps the model rank disturbed.
+No variant passes: neither more detail nor lifting faint features helps the model rank Spaghetti.
 
 ### Family B in the team blend
 Adding B to team ensemble #1: about +0.0025 OOF, 90% CI [-0.0015, +0.0066], below the margin. Sajad's E27 found
@@ -144,7 +144,7 @@ family B. Lower regularisation hurt EfficientNetV2-S (run 5) but D is a larger m
 - E33a vs D: +0.0061 / +0.0084, positive in 93% / 97% of bootstrap resamples; above the 0.005 margin on both views.
   Best single D variant of the team so far (E28a, arcsinh + EMA: 0.8600 / 0.8547).
 - E33b vs D: +0.0034 / +0.0051, 79% / 89%: beats D on both views, below the margin on clean.
-- Disturbed F1 unchanged (0.53-0.55).
+- Spaghetti F1 unchanged (0.53-0.55).
 - Cost: 364 px ~36 min train + 22 min test per fold (10.2 GB, no gradient checkpointing); low-reg ~17 + 12 min.
 
 ### E34: split-1 confirmation (2026-12-02, T4 x2, 212 min)
@@ -163,19 +163,18 @@ Averaged over both splits the 364 px gain is ~+0.003 / +0.004, below the margin,
 The split-0 gain was split luck, as for E28a. D stays at 252 px; no blend check. Lesson for the report: a single
 split can show ~0.006 of spurious gain, so the team's two-split confirmation rule is necessary.
 
-## 4. Class 0 *disturbed*: analysis without training
+## 4. Class 0 *Spaghetti*: analysis without training
 
 `families/B_effnetv2/analysis/`, `analysis/disturbed_brief.md`, `ensemble/inference_time/`.
 
-- Not random: on the team OOF disturbed has precision 0.66, recall 0.49, F1 0.562, AUC of p0 0.931.
-- Threshold / bias on p0: best disturbed F1 0.571; weighted F1 never higher.
+- Not random: on the team OOF Spaghetti has precision 0.66, recall 0.49, F1 0.562, AUC of p0 0.931.
+- Threshold / bias on p0: best Spaghetti F1 0.571; weighted F1 never higher.
 - Hand-crafted structure (asymmetry, contour and arm measures, pitch angle, anomaly score) + stacker: at most
   +0.0011 on B, -0.0001 on the team. Frozen-feature local specialists: at most +0.0007 on B, -0.0017 on the team.
-- Of the 182 disturbed, 48 look like spirals and 36 like smooth ellipticals (the team finds 3 of these 36).
-- Visual check of the team's errors (`ensemble/inference_time/results/sheets/`): images labelled *loose* and
-  predicted *disturbed* mostly show tidal tails or one-sided arms; images labelled *disturbed* and predicted
-  *loose* mostly look like ordinary symmetric spirals. The two error sets mirror each other: the labels
-  (volunteer votes) are noisy in both directions, which is the ceiling on this class.
+- Of the 182 Spaghetti, 48 look like Fusilli/Riccioli and 36 like Gnocchi/Ravioli (the team finds 3 of these 36).
+- Visual check of the team's errors (`ensemble/inference_time/results/sheets/`): images confused between
+  *Riccioli* and *Spaghetti* seem mislabelled in both directions. The two error sets mirror each other: the labels
+  are noisy in both directions, which is the ceiling on this class.
 
 ## 5. Inference-time checks on the team ensemble (2026-12-01, CPU)
 
@@ -194,14 +193,14 @@ within ~1 point (146 / 14,736 labels change): the test differs in the images, no
 
 The rules ask for experiments that shaped the final solution, failed ones only if motivated. From my work:
 - one subsection on family B (runs 1-3 compressed; runs 5-6 in one sentence);
-- one subsection on *disturbed* (specialist + resolution/asinh + label-noise evidence) as a motivated failure;
+- one subsection on *Spaghetti* (specialist + resolution/asinh + label-noise evidence) as a motivated failure;
 - one subsection on E33/E34 (364 px DINOv2): gain on split 0, not confirmed on split 1, a motivated failure that shows why the two-split rule matters;
 - the inference-time checks as one sentence in the closing comparison.
 
 ## 7. For the appendix
 
 - **Team contributions** (one line): *Davide Meta: EfficientNetV2-S family (augmentation study by measured test
-  shift, resolution, paired 5-fold comparisons, disturbed specialist; runs 1-6), disturbed-class and
+  shift, resolution, paired 5-fold comparisons, Spaghetti specialist; runs 1-6), Spaghetti-class and
   inference-time analyses, DINOv2 364 px / low-regularisation study (E33, E34).*
 - **Use of AI**: mandatory section; the wording is to be agreed by the team.
 
@@ -211,4 +210,4 @@ The rules require fully executed notebooks with visible outputs. The repository 
 the versions imported into Kaggle), so the executed versions must be downloaded from Kaggle:
 - run 3 (`v2_384_clean`, final family B model);
 - E33 and E34, only if the DINOv2 subsection stays in the report;
-- run 4 and run 6 if the disturbed subsection stays in the report.
+- run 4 and run 6 if the Spaghetti subsection stays in the report.
