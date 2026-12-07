@@ -117,11 +117,11 @@ with it.
 \label{exp:e03}
 % ---------------------------------------------------------
 ConvNeXt-T at 384\,px (E15) scores the same for 1.7 times the cost, and
-averaging the two gives 0.863\,/\,0.855. We add a different family, a DINOv2
-ViT-B/14~\cite{oquab2023dinov2} at 252\,px with \gl{llrd}{layer wise learning
-rate decay} (\gl{d}{DINOv2-B}). Alone it scores like ConvNeXt-T, and the
-ensemble E17 gains 0.006 on the shifted view and wins on all five folds.
-% TODO Fatemeh: one sentence on how DINOv2-B was built, public score alone.
+averaging the two gives 0.863\,/\,0.855. A screening of eight backbones on two
+folds picks a DINOv2 ViT-B/14~\cite{oquab2023dinov2} with \gl{llrd}{layer wise
+learning rate decay} (\gl{d}{DINOv2-B}), at 252\,px, the multiple of its 14\,px
+patch closest to 256\,px. The ensemble E17 gains 0.006 on the shifted view and
+wins on all five folds.
 
 \begin{results}
     ConvNeXt-T at 384\,px (E15)              & 0.858\,/\,0.854 & --     \\
@@ -221,12 +221,11 @@ raises public, and we keep this \gl{c3p}{extended ensemble} against our offline 
 % ---------------------------------------------------------
 Within the team, a DINOv2-B and an EfficientNetV2-S were also trained on two
 rounds of pseudo labels (\gl{sub09}{public 0.8783 alone}). Their OOF is
-optimistic, because their teacher saw all training images, but their mistakes
-differ from ours. A \gl{beta}{bias} $\beta$ on the log probability of
+optimistic (their teacher saw all training images, and their split keeps the
+brightened copies), but their mistakes differ from ours. A \gl{beta}{bias} $\beta$ on the log probability of
 \emph{Spaghetti}, predicted for 4\% of the test against 6\% of the training set,
 gives 0.8817 to 0.8831 public for $\beta$ = 0.2 to 0.5 but nothing in nested
 cross validation (E52). Other combinations fail (Appendix~\ref{app:other}).
-% TODO Fatemeh: one sentence on how the two pseudo label models were built.
 
 \begin{results}
     Extended ensemble and pipeline models, 1:1 & 0.878\,/\,0.878 & 0.8810 \\
@@ -291,7 +290,7 @@ Names in brackets are the ones used in our notebooks.
     \item[\phantomsection\label{gl:d}DINOv2-B (D)] Vision transformer ViT-B/14 pretrained with DINOv2, 252\,px, learning rate $10^{-4}$, layer wise learning rate decay 0.75.
     \item[\phantomsection\label{gl:c3}Base ensemble (C3)] 0.25 times the mean of the small ConvNeXt models, plus 0.25 times ConvNeXt-T at 384\,px, plus 0.5 times the mean of the DINOv2-B copies. Each group also holds a copy trained on all data, used only on the test.
     \item[\phantomsection\label{gl:c3p}Extended ensemble (C3+)] The base ensemble with ConvNeXt-T and DINOv2-B also trained on splits 3 and 4.
-    \item[\phantomsection\label{gl:sub09}Pipeline models (sub09)] DINOv2-B and EfficientNetV2-S trained on two rounds of pseudo labels in the parallel pipeline of E09.
+    \item[\phantomsection\label{gl:sub09}Pipeline models (sub09)] Equal weight average of a DINOv2-B at 336\,px and an EfficientNetV2-S at 288\,px, each the mean of its five fold models over 8 TTA views, trained with pseudo labels in the parallel pipeline of E09. This pipeline uses its own folds and scores the 3,996 training images that are not alien faces, brightened copies included, so its OOF is not comparable with ours. Public 0.8783, and 0.8797 with an EVA-02-B at 224\,px added (sub10). On its own OOF the pipeline picks $\beta=0.4$ (plateau 0.3 to 0.5), but in our blends it enters without it and $\beta$ is applied once after averaging.
     \item[\phantomsection\label{gl:net2}Group specialist (network 2)] DINOv2-B at 336\,px trained only on classes 0, 5, 6 and 7. Inside the ensemble it keeps the total probability of these four classes and splits it again among them as $(1-\alpha)$ times the ensemble's split plus $\alpha$ times its own, with $\alpha$ chosen by nested cross validation.
 \end{description}
 
@@ -323,6 +322,8 @@ Names in brackets are the ones used in our notebooks.
     DIET~\cite{balestriero2023diet} pretraining on train and test images (E43) & $-0.010$ & -- \\
     \gl{lpft}{LP-FT} and partial freezing (E45 to E55)       & no gain  & -- \\
     Stacking, EM, a ViT-L student, family weights (E57 to E62) & --     & 0.8789--0.8808 \\
+    Pseudo labels from a teacher that saw the validation fold (V9) & leak, discarded & -- \\
+    SigLIP 2 and EVA-02 students with soft labels (V13)       & weight 0 & -- \\
 \end{results}
 
 \end{document}
