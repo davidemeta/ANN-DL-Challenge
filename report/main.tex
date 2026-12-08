@@ -5,7 +5,7 @@
 \teamname{BatchSize4}
 \member{Elia Awad}{11267527}{eliaawad}
 \member{Sajad Ghadiri}{11062873}{polimisajadghadiri}
-\member{Fatemeh Kianiharchegani}{Student ID}{fatemehk99} % TODO: student ID
+\member{Fatemeh Kianiharchegani}{11111583}{fatemehk99}
 \member{Davide Meta}{11267024}{davidemeta04}
 % \member{Name5 Surname5}{Student ID 5}{kaggle5}
 
@@ -43,8 +43,8 @@ between \emph{Gnocchi} and \emph{Ravioli} or between \emph{Fusilli con la
 sbarra} and \emph{Fusilli stretti}, so we drop all 1,333 corrupted images rather than relabel
 them. The 2,995 clean images range from 56 \emph{Penne} to 446 \emph{Gnocchi}
 per class. None of these corruptions appears in the test set, which is
-smoother (a classifier on simple image statistics separates it from clean
-training images with AUC 0.94), has the hue of about 28\% of the galaxies rotated
+smoother (a classifier on image statistics tells even its uncorrupted images apart from
+clean training images), has the hue of about 28\% of the galaxies rotated
 by about 120 degrees, and about 20\% blurred. Every validation image is
 scored twice, as it is (\emph{clean}) and with a fixed distortion that
 mimics the test (\emph{shifted}), a hue rotation of 100 to 140 degrees on 27\% of
@@ -76,7 +76,7 @@ model beats the old one. Unless a section says otherwise, all models use AdamW w
 \gl{ls}{label smoothing} 0.1, the weights of the last epoch, augmentation by
 rotation, zoom, shift, colour changes, blur, noise, lines and patches, and
 \gl{tta}{test time augmentation} over 8 rotations and flips. Most runs used
-Kaggle T4 GPUs, some a local RTX 5070 Ti. Codes in
+Kaggle T4 GPUs, some a local RTX 5070 Ti, and the pipeline models of E09 a local RTX 4060 Laptop GPU. Codes in
 brackets from E15 on name our notebooks.
 
 % ---------------------------------------------------------
@@ -117,7 +117,7 @@ gives EfficientNetV2-S 0.815 against 0.856.
 \label{exp:e03}
 % ---------------------------------------------------------
 ConvNeXt-T at 384\,px (E15) scores the same for 1.7 times the cost, and
-averaging the two gives 0.863\,/\,0.855. A screening of eight backbones on two
+averaging the two gives 0.863\,/\,0.855. A screening of eight candidates on two
 folds picks a DINOv2 ViT-B/14~\cite{oquab2023dinov2} with \gl{llrd}{layer wise
 learning rate decay} (\gl{d}{DINOv2-B}), at 252\,px, the multiple of its 14\,px
 patch closest to 256\,px. The ensemble E17 gains 0.006 on the shifted view and
@@ -138,7 +138,7 @@ choosing each augmentation on fold~0 against a distortion measured on the test.
 Blur gains 0.040 on the shifted view and 384\,px inputs help, while weaker
 regularisation and layer wise learning rate decay score lower, and 512\,px or
 an \gl{asinh}{arcsinh stretch} do not help \emph{Spaghetti}. The
-family stays the weakest and gets weight zero in our blends (E27).
+family stays the weakest and does not improve our blends (E27).
 
 \begin{results}
     256\,px, rotation, flips, hue and blur   & 0.827{\scriptsize$\pm$.014}\,/\,0.829{\scriptsize$\pm$.007} & 0.8475 \\
@@ -218,7 +218,8 @@ raises public, and we keep this \gl{c3p}{extended ensemble} against our offline 
 \label{exp:e09}
 % ---------------------------------------------------------
 Within the team, a DINOv2-B and an EfficientNetV2-S were also trained on
-second round pseudo labels (\gl{sub09}{public 0.8783 alone}). Their OOF is
+second round pseudo labels (\gl{sub09}{public 0.8783 alone}). They train on
+other data (the brightened copies kept with corrected labels) and their OOF is
 optimistic, as their teacher saw all training images, but their mistakes differ
 from ours. A \gl{beta}{bias} $\beta$ on the log probability of
 \emph{Spaghetti}, predicted for 4\% of the test against 6\% of the training set,
@@ -240,7 +241,7 @@ trained on all group images add 0.0006 public (E77, E87).
     E09, extended ensemble and pipeline models, 1:1 & 0.8780\,/\,0.8784 & 0.8810 \\
     same, with $\beta=0.3$                   & 0.8795\,/\,0.8778 & 0.8831 \\
     E10, group specialist in the extended ensemble, then E09 with $\beta=0.3$ & 0.8813\,/\,0.8806 & 0.8843 \\
-    same, four specialists trained on all group images & --  & 0.8849 \\
+    same, four specialists trained on all group images (E87, final 1) & --  & 0.8849 \\
 \end{results}
 
 % Cut for space: single models stalled around 0.855 OOF, also with a DINOv2
@@ -275,16 +276,19 @@ their lines say (backbone study, pseudo labels, base and extended ensembles,
 group specialist, final blend), Team Log.
 
 \textbf{Fatemeh Kianiharchegani}: ConvNeXt-T recipe and augmentation that
-imitates the test (V2), DINOv2-B (V7), hard and soft pseudo labels (V8 to V13),
-the parallel pseudo label pipeline and its models (sub08 to sub10), the bias
-towards \emph{Spaghetti}.
+imitates the test (V2), backbone screening (V6), DINOv2-B (V7), hard and soft
+pseudo labels (V8 to V13), the parallel pseudo label pipeline and its models
+(sub08 to sub10), with the channel permutation detector for the test images,
+the label correction of the brightened copies and two rounds of self training,
+the bias towards \emph{Spaghetti}, blends of the pipeline with the extended
+ensemble and the group specialist (public 0.8831 to 0.8850), and the Kaggle
+versions of the pipeline notebooks.
 
 \textbf{Davide Meta}: exploratory data analysis and audit of the training set
 (merged with the one by Elia Awad), measurement of the test shift, augmentation
 study with Elia Awad, EfficientNetV2-S family as ensemble candidate, Spaghetti
 class study and inference time corrections, E33, E34, runs of E36 and E41
 (DINOv2-B), the proposal of E81, report writing.
-% TODO: Fatemeh to confirm her line.
 
 \section{Use of AI and External Tools (mandatory)}
 We used Claude Opus 5.5 (Anthropic) to write and debug parts of the training,
@@ -306,8 +310,8 @@ Names in brackets are the ones used in our notebooks.
     \item[\phantomsection\label{gl:e17}Second final (E17)] 0.25 times ConvNeXt-T at 256\,px, plus 0.25 times ConvNeXt-T at 384\,px, plus 0.5 times DINOv2-B, each the mean of its five fold models on split~0 (15 networks), with TTA and no pseudo labels. OOF 0.866\,/\,0.861, public 0.8731.
     \item[\phantomsection\label{gl:c3}Base ensemble (C3)] 0.25 times the mean of the small ConvNeXt models, plus 0.25 times ConvNeXt-T at 384\,px, plus 0.5 times the mean of the DINOv2-B copies. Each group also holds a copy trained on all data, used only on the test.
     \item[\phantomsection\label{gl:c3p}Extended ensemble (C3+)] The base ensemble with ConvNeXt-T and DINOv2-B also trained on splits 3 and 4.
-    \item[\phantomsection\label{gl:sub09}Pipeline models (sub09)] Equal weight average of a DINOv2-B at 336\,px and an EfficientNetV2-S at 288\,px, each the mean of its five fold models over 8 TTA views, trained in the parallel pipeline of E09 on the pseudo labels of 12,645 test images given by a second round of self training (round 0 models label 11,524 test images, round 1 models trained on them label the final set). This pipeline uses its own folds and trains and scores on the 3,996 training images that are not alien faces, with the brightened copies kept and their labels corrected, so its OOF is not comparable with ours. Public 0.8783, and 0.8797 with an EVA-02-B at 224\,px added (sub10). On its own OOF the pipeline picks $\beta=0.4$ (plateau 0.3 to 0.5), but in our blends it enters without it and $\beta$ is applied once after averaging.
-    \item[\phantomsection\label{gl:net2}Group specialist (network 2)] DINOv2-B at 336\,px trained only on classes 0, 5, 6 and 7. Inside the ensemble it keeps the total probability of these four classes and splits it again among them as $(1-\alpha)$ times the ensemble's split plus $\alpha$ times its own, with $\alpha$ chosen by nested cross validation ($\alpha=0.7$). The final submissions use the mean of four copies trained on all group images (two seeds each in E77 and E84).
+    \item[\phantomsection\label{gl:sub09}Pipeline models (sub09)] Equal weight average of a DINOv2-B at 336\,px and an EfficientNetV2-S at 288\,px, each the mean of its five fold models over 8 TTA views, trained in the parallel pipeline of E09 on the pseudo labels of 12,645 test images given by a second round of self training (round 0 models label 11,524 test images, round 1 models trained on them label the final set). This pipeline uses its own folds and trains and scores on the 3,996 training images that are not alien faces, with the brightened copies kept and their labels corrected, and with the test \gl{perm}{channel permutations} undone, so its OOF is not comparable with ours. Public 0.8783, and 0.8797 with an EVA-02-B at 224\,px added (sub10). On its own OOF the pipeline picks $\beta=0.4$ (plateau 0.3 to 0.5), but in our blends it enters without it and $\beta$ is applied once after averaging.
+    \item[\phantomsection\label{gl:net2}Group specialist (network 2)] DINOv2-B at 336\,px trained only on classes 0, 5, 6 and 7. Inside the ensemble it keeps the total probability of these four classes and splits it again among them as $(1-\alpha)$ times the ensemble's split plus $\alpha$ times its own, with $\alpha$ chosen by nested cross validation ($\alpha=0.7$). The first final submission uses the mean of four copies trained on all group images (two seeds each in E77 and E84).
 \end{description}
 
 \subsection{Glossary of techniques}
@@ -325,6 +329,7 @@ Names in brackets are the ones used in our notebooks.
     \item[\phantomsection\label{gl:em}EM prior correction] An expectation maximisation loop that estimates the class shares of the test and rescales the probabilities to match them~\cite{saerens2002adjusting}.
     \item[\phantomsection\label{gl:beta}Bias $\beta$] A constant added to the log probability of one class before the argmax, here \emph{Spaghetti}, to predict it more often.
     \item[\phantomsection\label{gl:gate}Hard gate] The specialist changes only the images whose two most likely classes in the ensemble are both in the group, about 31\% of them, instead of all images.
+    \item[\phantomsection\label{gl:perm}Channel permutation] About 34\% of the test images have their RGB channels permuted, uniformly over the five non-identity orders. The two cyclic orders look like the hue rotation of about 120 degrees of Section~\ref{sec:preprocessing}. The pipeline models detect the order with a ResNet-34 (99.9\% on held-out training images, at test time over 6 permutations and 4 rotations) and undo it before predicting, while our own models learn the shift through augmentation.
     \item[\phantomsection\label{gl:cut}Block cut] The transformer is truncated after block 9 of 12, where the separation index (SI)~\cite{kalhor2019evaluation} of the pretrained features peaks (E46).
     \item[\phantomsection\label{gl:lpft}LP-FT] Linear probing then fine tuning. The head is trained first with the backbone frozen, then the whole network.
 \end{description}
@@ -350,6 +355,13 @@ Names in brackets are the ones used in our notebooks.
     Class counts matched to the training shares (E83)         & fails shifted & 0.8835 \\
     45 degree test views for the specialist (E84, its specialists are kept)             & --       & 0.8843 \\
     Group specialist without the pipeline models (E81)       & $+0.004$ & 0.8753 \\
+    Soft targets for 145 labels the OOF ensemble rejects (pipeline, 08c) & OOF same & 0.8819 vs 0.8825 \\
+    Two more seeds of the pipeline models (10a, 10b)          & no gain  & 0.8834 \\
+    DINOv3 ConvNeXt-T and -B in the pipeline (11)            & $-0.002$ to $-0.004$ & -- \\
+    Third self training round; Swin-B, CLIP ViT-B, EVA-02 at 336\,px in the pipeline (06b to 06e) & lower & -- \\
+    DINOv2-L with the lower half frozen (pipeline, fold 0)    & 0.846 vs 0.861 & -- \\
+    Group specialist also on the pipeline half                & $-0.0035$ & -- \\
+    Specialist averaged over five versions with a log-polar ConvNeXt-T (E90) & same & 0.8850 \\
     F1 optimal decision rule~\cite{lipton2014optimal} (E85)  & fails shifted & -- \\
 \end{results}
 
