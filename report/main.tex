@@ -63,7 +63,7 @@ averaged over up to five fold splits and a copy trained on all data, plus a
 \gl{net2}{group specialist} for the four weakest classes (E10). The second
 comes from a pseudo label pipeline developed in parallel within the team (E09).
 A small \gl{beta}{bias} towards \emph{Spaghetti} is applied last. The second final is
-the \gl{c3}{base ensemble} alone (public 0.8772), with honest OOF and no pseudo labels.
+E17 (E03, public 0.8731), 15 networks against about 74, the model we would use in practice.
 Offline scores are \gl{oof}{out of fold} weighted F1 on five fixed stratified
 folds of the clean set (split~0), written \gl{shift}{clean\,/\,shifted}. Four
 more random splits (seeds 1 to 4) confirm changes and average models, and
