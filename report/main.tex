@@ -63,7 +63,7 @@ averaged over up to five fold splits and a copy trained on all data, plus a
 \gl{net2}{group specialist} for the four weakest classes (E10). The second
 comes from a pseudo label pipeline developed in parallel within the team (E09).
 A small \gl{beta}{bias} towards \emph{Spaghetti} is applied last. The second final is
-E17 (E03, public 0.8731), 15 networks against about 74, the model we would use in practice.
+\gl{e17}{E17} (E03, public 0.8731), 15 networks against about 74, the model we would use in practice.
 Offline scores are \gl{oof}{out of fold} weighted F1 on five fixed stratified
 folds of the clean set (split~0), written \gl{shift}{clean\,/\,shifted}. Four
 more random splits (seeds 1 to 4) confirm changes and average models, and
@@ -303,6 +303,7 @@ Names in brackets are the ones used in our notebooks.
 \begin{description}[leftmargin=1em, labelindent=0pt, itemsep=1pt, parsep=0pt, font=\normalfont\bfseries]
     \item[\phantomsection\label{gl:v4}ConvNeXt-T (V4)] ConvNeXt-Tiny pretrained on ImageNet-22k, 256\,px, augmentation that imitates the test, class weights to the power 0.5, label smoothing 0.1, 25 epochs. Our reference CNN.
     \item[\phantomsection\label{gl:d}DINOv2-B (D)] Vision transformer ViT-B/14 pretrained with DINOv2, 252\,px, learning rate $10^{-4}$, layer wise learning rate decay 0.75.
+    \item[\phantomsection\label{gl:e17}Second final (E17)] 0.25 times ConvNeXt-T at 256\,px, plus 0.25 times ConvNeXt-T at 384\,px, plus 0.5 times DINOv2-B, each the mean of its five fold models on split~0 (15 networks), with TTA and no pseudo labels. OOF 0.866\,/\,0.861, public 0.8731.
     \item[\phantomsection\label{gl:c3}Base ensemble (C3)] 0.25 times the mean of the small ConvNeXt models, plus 0.25 times ConvNeXt-T at 384\,px, plus 0.5 times the mean of the DINOv2-B copies. Each group also holds a copy trained on all data, used only on the test.
     \item[\phantomsection\label{gl:c3p}Extended ensemble (C3+)] The base ensemble with ConvNeXt-T and DINOv2-B also trained on splits 3 and 4.
     \item[\phantomsection\label{gl:sub09}Pipeline models (sub09)] Equal weight average of a DINOv2-B at 336\,px and an EfficientNetV2-S at 288\,px, each the mean of its five fold models over 8 TTA views, trained in the parallel pipeline of E09 on the pseudo labels of 12,645 test images given by a second round of self training (round 0 models label 11,524 test images, round 1 models trained on them label the final set). This pipeline uses its own folds and trains and scores on the 3,996 training images that are not alien faces, with the brightened copies kept and their labels corrected, so its OOF is not comparable with ours. Public 0.8783, and 0.8797 with an EVA-02-B at 224\,px added (sub10). On its own OOF the pipeline picks $\beta=0.4$ (plateau 0.3 to 0.5), but in our blends it enters without it and $\beta$ is applied once after averaging.
